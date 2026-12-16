@@ -83,7 +83,7 @@ async function save(){
  try{
   const saved=await cloud.add(draft)
   if(user!==current)return
-  sets.push(saved);sets.sort(byTitle);pages=[];library()
+  sets.push(saved);sets.sort(byTitle);pages=[];library(countryIndex(saved))
  }catch(e){
   if(current!==user)return
   main.innerHTML='<p>Opslaan mislukt. Controleer de verbinding en de grootte van de kaart.</p>'+btn('Opnieuw','save()')+btn('Terug','library()')
@@ -107,16 +107,20 @@ function login(){
 login()
 function home(){
  menu();main.innerHTML='<h1>Hoi '+esc(user.name)+'! 👋</h1><p>' + (admin()?'Administrator · Beheer topo’s en bekijk de kinderen.':'Wat wil je vandaag oefenen?')+'</p><div class="apps">'+
- '<article class="panel"><div class="landscape">'+$('#land').innerHTML+'</div><span class="tag">Aardrijkskunde</span><h2>Topo</h2><p>Reis door Nederland en verzamel Fat Cards.</p>'+btn('Open Topo →','library()','primary')+'</article>'+
- '<article class="panel"><div class="mathArt" aria-hidden="true"><b>6</b> × <b>7</b> = <b>42</b></div><span class="tag">Rekenen</span><h2>Tafels</h2><p>Leer vermenigvuldigen met de tafels van 1 t/m 12.</p>'+btn('Open Tafels →','tableMenu()','primary')+'</article>'+
+ '<article class="panel"><div class="landscape">'+$('#land').innerHTML+'</div><span class="tag">Aardrijkskunde</span><h2>Topo</h2><p>Ontdek Nederland en de wereld op de kaart.</p>'+btn('Open Topo →','library(0)','primary')+'</article>'+
+ '<article class="panel"><div class="mathArt" aria-hidden="true"><b>6</b> × <b>7</b> = <b>42</b></div><span class="tag">Rekenen</span><h2>Sommen</h2><p>Oefen met rekenen en word steeds sneller in hoofdrekenen.</p>'+btn('Open Sommen →','sumsMenu()','primary')+'</article>'+
  '<article class="panel"><div class="mathArt clockArt">'+dial(610)+'</div><span class="tag">Tijden</span><h2>Klokkijken</h2><p>Leer tijden lezen op een analoge en digitale klok.</p>'+btn('Open Klokkijken →','clockMenu()','primary')+'</article></div>'
 }
 const tables=Array.from({length:13},(_,n)=>({
  id:'tafel-'+n,number:n,title:n?'Tafel van '+n:'Alle tafels'
 }))
 const mathMode=()=>tables.includes(set)
+function sumsMenu(){
+ main.innerHTML='<span class="tag">Rekenen</span><h1>Sommen</h1><p>Wat wil je oefenen?</p><div class="row">'+
+ '<button class="tile" onclick="tableMenu()"><b>Tafels →</b>Leer vermenigvuldigen met de tafels van 1 t/m 12.</button></div>'
+}
 function tableMenu(){
- main.innerHTML='<span class="tag">Rekenen</span><h1>Tafels</h1><p>Kies een tafel of speel ze allemaal door elkaar.</p>'+
+ main.innerHTML=btn('← Sommen','sumsMenu()')+'<h1 style="margin-top:20px">Tafels</h1><p>Kies een tafel of speel ze allemaal door elkaar.</p>'+
  '<div class="numbers">'+tables.slice(1).map(t=>btn(t.number,'tableLevels('+t.number+')')).join('')+'</div>'+
  btn('Alle tafels · 1 t/m 12','tableLevels(0)','gold')
 }
@@ -156,11 +160,45 @@ function sumQuestion(p){
   form.onsubmit=e=>{e.preventDefault();check(String(Number(form.elements[0].value)))}
  }
 }
-function library(){
- menu();main.innerHTML='<div class="row" style="justify-content:space-between"><h1>Mijn topo’s</h1>'+ (admin()?btn('＋ Nieuwe topo','upload()','primary'):'')+'</div>'+sets.map((s,i)=>'<div class="panel row"><img width="145" style="border-radius:16px" src="'+(s.map||'')+'"><div style="flex:1"><h2>'+esc(s.title)+'</h2>Nederland · '+(s.province?esc(s.province)+' · ':'')+s.items.length+' kaartpunten</div>'+btn('Oefenen →','choose('+i+')','gold')+(admin()?btn('Verwijderen','removeTopo('+i+')'):'')+'</div>').join('')
+const countries=['Nederland','Wereld']
+let activeCountry=0
+const countryIndex=s=>s.country==='Wereld'?1:0
+function library(selected=activeCountry){
+ activeCountry=selected
+ menu()
+ main.innerHTML='<div class="row" style="justify-content:space-between"><h1>Mijn topo’s</h1>'+
+  (admin()?btn('＋ Nieuwe topo','upload()','primary'):'')+'</div>'+
+  '<div class="cardTabs" role="tablist" aria-label="Land"></div><div id="topos" role="tabpanel"></div>'
+ const tabs=$('.cardTabs'),panel=$('#topos')
+ function select(index){
+  activeCountry=index
+  Array.from(tabs.children).forEach((tab,i)=>{
+   tab.setAttribute('aria-selected',i===index)
+   tab.tabIndex=i===index?0:-1
+  })
+  panel.setAttribute('aria-labelledby','countryTab'+index)
+  panel.innerHTML=sets.map((s,i)=>countryIndex(s)!==index?'':'<div class="panel row"><img width="145" style="border-radius:16px" src="'+(s.map||'')+'"><div style="flex:1"><h2>'+esc(s.title)+'</h2>'+countries[index]+' · '+(!index&&s.province?esc(s.province)+' · ':'')+s.items.length+' kaartpunten</div>'+btn('Oefenen →','choose('+i+')','gold')+(admin()?btn('Verwijderen','removeTopo('+i+')'):'')+'</div>').join('')||'<p>Nog geen topo’s voor '+countries[index]+'.</p>'
+ }
+ countries.forEach((name,i)=>{
+  const tab=document.createElement('button')
+  tab.textContent=name
+  tab.id='countryTab'+i
+  tab.setAttribute('role','tab')
+  tab.setAttribute('aria-controls','topos')
+  tab.onclick=()=>select(i)
+  tab.onkeydown=e=>{
+   if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
+   e.preventDefault()
+   const next=e.key==='Home'?0:e.key==='End'?1:1-i
+   select(next)
+   tabs.children[next].focus()
+  }
+  tabs.append(tab)
+ })
+ select(selected)
 }
 function choose(i){
- set=sets[i];main.innerHTML=btn('← Mijn topo’s','library()')+'<h1 style="margin-top:24px">'+esc(set.title)+'</h1><p>Oefen met een kwart van de vragen zonder Fat Card. Haal 100% in de volledige ronde om een Fat Card te winnen!</p><div class="row">'+levels.map((l,j)=>'<article class="tile"><i>'+['🌱','🧭','🏆'][j]+'</i><b>'+l+'</b><p>'+['Kies de juiste naam','Sleep naar de kaart','Typ de naam zelf'][j]+'</p>Beste score · '+(scores[set.id+j]??'–')+'%<div style="display:grid;gap:12px;margin-top:18px">'+btn('Oefenen','start('+j+',true)')+btn('Volledige ronde','start('+j+')','primary')+'</div></article>').join('')+'</div>'+btn('Bekijk de antwoorden','study()')
+ set=sets[i];activeCountry=countryIndex(set);main.innerHTML=btn('← Mijn topo’s','library()')+'<h1 style="margin-top:24px">'+esc(set.title)+'</h1><p>Oefen met een kwart van de vragen zonder Fat Card. Haal 100% in de volledige ronde om een Fat Card te winnen!</p><div class="row">'+levels.map((l,j)=>'<article class="tile"><i>'+['🌱','🧭','🏆'][j]+'</i><b>'+l+'</b><p>'+['Kies de juiste naam','Sleep naar de kaart','Typ de naam zelf'][j]+'</p>Beste score · '+(scores[set.id+j]??'–')+'%<div style="display:grid;gap:12px;margin-top:18px">'+btn('Oefenen','start('+j+',true)')+btn('Volledige ronde','start('+j+')','primary')+'</div></article>').join('')+'</div>'+btn('Bekijk de antwoorden','study()')
 }
 const back=()=>btn('← Niveaus',clockMode()?'clockLevels(clockSets.indexOf(set))':mathMode()?'tableLevels(set.number)':'choose(sets.indexOf(set))')
 function chart(s,item){return '<div class="map"><img draggable="false" alt="Oefenkaart" src="'+(s.map||'')+'">'+(item?marker(item):'')+'</div>'}
@@ -372,7 +410,11 @@ let pages, draft
 function upload(){
  if(!admin())return
  pages=[];crops=new Map()
- main.innerHTML=btn('← Mijn topo’s','library()')+'<h1 style="margin-top:20px">Nieuwe topo</h1><section class="panel split"><div><label>Land<select><option>Nederland</option></select></label><label>Provincie (optioneel)<select id="province"><option value="">Geen provincie</option>'+provinces.map(p=>'<option>'+p+'</option>').join('')+'</select></label><label>Titel<input id="title" maxlength="60" placeholder="Bijvoorbeeld toets 1"></label><p>Voeg je kaart en antwoordenblad toe.</p><div class="row"><label class="btn">＋ Bestanden<input hidden multiple type="file" accept="image/*,.pdf,.txt"></label><label class="btn">📷 Foto maken<input hidden type="file" accept="image/*" capture="environment"></label></div><aside id="status">PDF, foto of tekstbestand</aside><div id="pages"></div></div><div><label>Antwoorden · één per regel<textarea placeholder="1 = Zwolle&#10;2 = Giethoorn&#10;a = Twente&#10;I = Vecht"></textarea></label><p>Controleer de codes en namen. Gebruik een kaart met nummers, zonder antwoorden.</p>'+btn('Kaartpunten instellen →','prepare()','primary')+'</div></section>'
+ main.innerHTML=btn('← Mijn topo’s','library()')+'<h1 style="margin-top:20px">Nieuwe topo</h1><section class="panel split"><div><label>Land<select id="country">'+countries.map(c=>'<option>'+c+'</option>').join('')+'</select></label><label>Provincie (optioneel)<select id="province"><option value="">Geen provincie</option>'+provinces.map(p=>'<option>'+p+'</option>').join('')+'</select></label><label>Titel<input id="title" maxlength="60" placeholder="Bijvoorbeeld toets 1"></label><p>Voeg je kaart en antwoordenblad toe.</p><div class="row"><label class="btn">＋ Bestanden<input hidden multiple type="file" accept="image/*,.pdf,.txt"></label><label class="btn">📷 Foto maken<input hidden type="file" accept="image/*" capture="environment"></label></div><aside id="status">PDF, foto of tekstbestand</aside><div id="pages"></div></div><div><label>Antwoorden · één per regel<textarea placeholder="1 = Zwolle&#10;2 = Giethoorn&#10;a = Twente&#10;I = Vecht"></textarea></label><p>Controleer de codes en namen. Gebruik een kaart met nummers, zonder antwoorden.</p>'+btn('Kaartpunten instellen →','prepare()','primary')+'</div></section>'
+ const choice=$('#country')
+ choice.selectedIndex=activeCountry
+ choice.onchange=()=>{$('#province').parentElement.style.display=choice.value==='Wereld'?'none':''}
+ choice.onchange()
  document.querySelectorAll('[type=file]').forEach(input=>input.onchange=()=>readFiles(input))
 }
 function canvas(w,h){
@@ -505,7 +547,7 @@ async function ocr(i){
  }catch{status.textContent='Lezen mislukt. Vul de namen zelf in.'}finally{worker?.terminate()}
 }
 function prepare(){
- const items=[],title=$('#title').value.trim(),province=$('#province').value,source=pages[$('[name=map]:checked')?.value],map=crops.get(source)||source||nl.map
+ const items=[],title=$('#title').value.trim(),country=$('#country').value,province=country==='Nederland'?$('#province').value:'',source=pages[$('[name=map]:checked')?.value],map=crops.get(source)||source||nl.map
  for(const line of $('textarea').value.trim().split(/\n/)){
  if(!line.trim())continue
  const m=line.trim().match(/^(\S+?)\s*(?:[=.:)]|\s)\s*(.+)$/)
@@ -514,7 +556,8 @@ function prepare(){
  }
  if(items.length<2)return alert('Vul minstens twee antwoorden in.')
  items.sort((a,b)=>compareCodes(a.code,b.code))
- draft={id:crypto.randomUUID(),title:title||province||'Nederland',province,map,items}
+ if(country==='Wereld'&&!source)return alert('Voeg een kaart toe voor deze wereldtopo.')
+ draft={id:crypto.randomUUID(),title:title||province||country,country,province,map,items}
  if(map===example.map&&lines(items)===lines(example.items)){draft.items=example.items;return save()}
  if(!pages.length)draft.map=nl.map.split('%3Ctext')[0]+'%3C%2Fsvg%3E'
  locate(0)
