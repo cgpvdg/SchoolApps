@@ -52,7 +52,7 @@ async function childrenView(){
   }
  }catch(e){alert(errorMessage(e))}
 }
-async function inspectChild(child){
+async function inspectChild(child,tab=0){
  if(!admin())return
  try{
   const rows=await cloud.results(child.id)
@@ -60,19 +60,10 @@ async function inspectChild(child){
   main.innerHTML=btn('← Kinderen','childrenView()')+'<section class="panel"><h1>'+esc(child.name)+'</h1><h2>Beste scores · Topo en Tafels</h2>'+
    (rows.map(r=>'<p>'+esc(r.title)+' · '+levels[r.level]+' · <b>'+r.score+'%</b></p>').join('')||'<p>Nog geen volledige rondes gespeeld.</p>')+
    '<h2>Fat Cards · '+rows.filter(r=>r.card).length+'</h2><div class="decks"></div></section>'
-  const groups=new Map()
-  for(const r of rows.filter(r=>r.card).sort((a,b)=>a.level-b.level)){
-   if(!groups.has(r.topo))groups.set(r.topo,deck(r.title))
-   const div=document.createElement('div')
-   div.innerHTML=card({id:r.topo,title:r.title},Number(r.level),true)
-   const b=document.createElement('button')
-   b.textContent='Kaart verwijderen'
-   b.onclick=async()=>{
-    if(!admin()||!confirm('Fat Card voor '+r.title+' · '+levels[r.level]+' verwijderen? De score blijft bewaard.'))return
-    try{await cloud.revoke(child.id,r.id);await inspectChild(child)}catch(e){alert(errorMessage(e))}
-   }
-   div.append(b);groups.get(r.topo).append(div)
-  }
+  renderCards(Object.fromEntries(rows.map(r=>[r.id,r.card])),rows,tab,async(s,l,selected)=>{
+   if(!admin()||!confirm('Fat Card voor '+s.title+' · '+levels[l]+' verwijderen? De score blijft bewaard.'))return
+   try{await cloud.revoke(child.id,s.id+l);await inspectChild(child,selected)}catch(e){alert(errorMessage(e))}
+  })
  }catch(e){alert(errorMessage(e))}
 }
 async function removeTopo(i){
@@ -252,15 +243,63 @@ function deck(title){
 }
 function collection(){
  main.innerHTML='<h1>Mijn Fat Cards</h1><p>Haal 100% om een kaart te verdienen.</p><div class="decks"></div>'
- const groups=new Map(sets.map(s=>[s.id,s]))
- for(const r of historyRows){
-  if(cards[r.id]&&!groups.has(r.topo))groups.set(r.topo,{id:r.topo,title:r.title})
+ renderCards(cards,historyRows)
+}
+function renderCards(earned,rows,initial=0,revoke){
+ const panel=$('.decks')
+ const tabs=document.createElement('div')
+ tabs.className='cardTabs'
+ tabs.setAttribute('role','tablist')
+ tabs.setAttribute('aria-label','Fat Cards per app')
+ panel.before(tabs)
+ panel.id='cardPanel'
+ panel.setAttribute('role','tabpanel')
+ const archived=rows.filter(r=>earned[r.id]&&!r.topo.startsWith('tafel-')&&!sets.some(s=>s.id===r.topo))
+ const extra=new Map(archived.map(r=>[r.topo,{id:r.topo,title:r.title}]))
+ const groups=[[...sets,...extra.values()],[...tables.slice(1),tables[0]]]
+ function select(index){
+  Array.from(tabs.children).forEach((button,i)=>{
+   button.setAttribute('aria-selected',i===index)
+   button.tabIndex=i===index?0:-1
+  })
+  panel.setAttribute('aria-labelledby','cardTab'+index)
+  panel.replaceChildren()
+  if(!groups[index].length)panel.textContent='Er zijn nog geen topo’s.'
+  for(const s of groups[index]){
+   const row=deck(s.title)
+   levels.forEach((_,l)=>{
+    const won=!!earned[s.id+l]
+    if(!won&&extra.has(s.id))return
+    const slot=document.createElement('div')
+    slot.innerHTML=card(s,l,won)
+    if(won&&revoke){
+     const button=document.createElement('button')
+     button.textContent='Kaart verwijderen'
+     button.onclick=()=>revoke(s,l,index)
+     slot.append(button)
+    }
+    row.append(slot)
+   })
+  }
  }
- for(const t of tables)if(levels.some((_,i)=>cards[t.id+i]))groups.set(t.id,t)
- for(const s of groups.values()){
-  const active=sets.includes(s)||tables.includes(s)
-  deck(s.title).innerHTML=levels.map((_,l)=>active||cards[s.id+l]?card(s,l):'').join('')
- }
+ ;['Topo','Tafels'].forEach((name,i)=>{
+  const button=document.createElement('button')
+  button.id='cardTab'+i
+  button.setAttribute('role','tab')
+  button.setAttribute('aria-controls',panel.id)
+  button.textContent=name
+  button.onclick=()=>select(i)
+  button.onkeydown=e=>{
+   if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){
+    e.preventDefault()
+    const next=e.key==='Home'?0:e.key==='End'?1:1-i
+    select(next)
+    tabs.children[next].focus()
+   }
+  }
+  tabs.append(button)
+ })
+ select(initial)
 }
 async function finish(){
  const score=Math.floor(100*right/queue.length),key=set.id+level

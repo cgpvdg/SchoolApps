@@ -54,6 +54,9 @@ nav button{flex:none}
 .choices button{width:clamp(66px,15vw,160px)}
 .arithmetic input{max-width:220px;display:block;margin:0 auto 18px;font-size:32px;text-align:center}
 @media(max-width:620px){.numbers{grid-template-columns:repeat(3,1fr)}}
+.cardTabs{display:flex;gap:6px;border-bottom:3px solid #008572;margin:18px 0}
+.cardTabs button{flex:1;max-width:180px;border-radius:14px 14px 0 0;border-bottom:0;box-shadow:none}
+.cardTabs [aria-selected=true]{background:#008572;color:white;border-color:#008572}
 </style>
 <header><strong>📚 School<span>Apps</span></strong><div class="row"><button id="install" hidden>App installeren</button><nav></nav></div></header><main></main>
 <dialog id="instructions" aria-labelledby="install-title">
