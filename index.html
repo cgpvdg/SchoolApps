@@ -34,6 +34,26 @@ nav button{flex:none}
 .deck .card i{font-size:clamp(30px,13cqw,84px)}
 .deck button{width:100%;margin-top:10px;padding:8px 1px;font-size:clamp(11px,3.5cqw,16px);overflow-wrap:anywhere}
 @container(max-width:390px){.deck .card span{display:none}.deck .card{font-size:clamp(11px,3.8cqw,14px)}.deck .card i{margin-bottom:4px}}
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}
+.apps article{display:flex;flex-direction:column;align-items:flex-start;margin:0}
+.apps article p{flex:1}
+.apps h2{font-size:36px;margin-bottom:4px}
+.landscape,.mathArt{height:clamp(150px,21vw,290px);width:100%;overflow:hidden;border-radius:20px;margin-bottom:20px}
+.landscape .scene{min-height:0}
+.mathArt{display:flex;justify-content:center;align-items:center;gap:3%;background:#ffdf88;font:bold clamp(22px,4vw,60px) 'Trebuchet MS'}
+.mathArt b{padding:3% 4%;border-radius:16%;background:white;box-shadow:0 6px #17384a30;transform:rotate(-7deg)}
+.mathArt b:nth-child(2){background:#008572;color:white;transform:rotate(7deg)}
+.mathArt b:last-child{background:#63489b;color:white}
+.numbers{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin:26px 0}
+.numbers button,.choices button{font-size:clamp(22px,4vw,42px);padding:16px 4px}
+.numbers button:nth-child(3n+1){background:#def6eb}
+.numbers button:nth-child(3n+2){background:#eee5ff}
+.arithmetic{text-align:center}
+.arithmetic h1{font-size:clamp(36px,8vw,90px);margin:5vh 0}
+.choices{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.choices button{width:clamp(66px,15vw,160px)}
+.arithmetic input{max-width:220px;display:block;margin:0 auto 18px;font-size:32px;text-align:center}
+@media(max-width:620px){.numbers{grid-template-columns:repeat(3,1fr)}}
 </style>
 <header><strong>📚 School<span>Apps</span></strong><div class="row"><button id="install" hidden>App installeren</button><nav></nav></div></header><main></main>
 <dialog id="instructions" aria-labelledby="install-title">

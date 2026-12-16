@@ -13,6 +13,13 @@ service cloud.firestore {
    allow get: if admin() || (request.auth != null && request.auth.uid == uid);
    allow list: if admin();
    match /results/{key} {
+    function validTitle(d) {
+     return d.topo.matches('^tafel-.*')
+      ? ((d.topo == 'tafel-0' && d.title == 'Alle tafels')
+        || (d.title.matches('^Tafel van ([1-9]|1[0-2])$')
+          && d.topo == 'tafel-' + d.title.split(' ')[2]))
+      : d.title == get(/databases/$(database)/documents/topos/$(d.topo)).data.title;
+    }
     function valid() {
      let d=request.resource.data;
      return request.auth.uid == uid && role() == 'child'
@@ -20,7 +27,7 @@ service cloud.firestore {
       && d.level in ['0','1','2'] && d.topo.matches('^[a-zA-Z0-9-]{1,60}$')
       && key == d.topo+d.level && d.score is int && d.score >= 0 && d.score <= 100
       && d.card is bool && d.card == (d.score == 100)
-      && d.title == get(/databases/$(database)/documents/topos/$(d.topo)).data.title;
+      && validTitle(d);
     }
     allow read: if admin() || (request.auth != null && request.auth.uid == uid && role() == 'child');
     allow create: if valid();

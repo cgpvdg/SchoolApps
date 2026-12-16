@@ -29,6 +29,49 @@ const assert=require('node:assert')
   }), 'Indeling op '+width+'px')
  }
  await p.click('text=Mijn apps')
+ await p.setViewportSize({width:320,height:760})
+ await p.click('text=Open Tafels')
+ assert.equal(await p.locator('.numbers button').count(),12)
+ await p.getByText('12',{exact:true}).click()
+ assert.equal(await p.getByRole('button',{name:'Oefenen'}).count(),0)
+ await p.evaluate(async()=>{
+  const expect=(ok,label)=>{if(!ok)throw Error(label)}
+  for(const n of [12,0]){
+   for(const l of [0,1,2]){
+    for(const short of (n?[false]:[true,false])){
+     tableLevels(n)
+     document.querySelectorAll('.tile')[l].querySelector(short?'button':'.primary').click()
+     const count=n?10:short?15:30
+     expect(queue.length===count&&new Set(queue.map(q=>q.code)).size===count,'Aantal sommen')
+     expect(new Set(queue.map(q=>q.b)).size===(n?1:12),'Verdeling')
+     if(!l)expect(queue.every((q,i)=>!i||q.b*100+q.a>queue[i-1].b*100+queue[i-1].a),'Volgorde')
+     for(const q of queue){
+      expect(document.documentElement.scrollWidth<=innerWidth,'Mobiele breedte')
+      if(l===2){
+       document.querySelector('#play input').value=q.name
+       document.querySelector('#play form').requestSubmit()
+      }else{
+       const options=[...document.querySelectorAll('.choices button')]
+       expect(new Set(options.map(b=>b.textContent)).size===(l?5:3),'Keuzes')
+       options.find(b=>b.textContent===q.name).click()
+      }
+      document.querySelector('#play button').click()
+     }
+     await Promise.resolve()
+     expect(right===count&&!!cards[set.id+l]===!short,'Beloning')
+    }
+   }
+  }
+  tableLevels(1)
+  start(2)
+  for(const q of queue){check(index===0?'11':q.name);question()}
+  await Promise.resolve()
+  expect(right===9&&!cards[set.id+2],'Geen kaart bij een fout')
+  collection()
+  expect(document.querySelectorAll('.deck .card:not(.muted)').length===6,'Verzameling')
+ })
+ await p.setViewportSize({width:1280,height:800})
+ await p.click('text=Mijn apps')
  await p.click('text=Open Topo')
  await p.waitForFunction(()=>nl.map&&example.map)
  assert.deepStrictEqual(await p.evaluate(()=>['Ysel','Ijsel','ijssel','Vecht',''].map(
