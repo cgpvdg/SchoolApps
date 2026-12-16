@@ -6,6 +6,8 @@ const coords=[[208,434],[96,439],[198,331],[175,266],[273,376],[358,186],[145,29
 const example={id:'ov',title:'Overijssel',province:'Overijssel',items:names.map((name,i)=>({name,code:String(i<18?i+1:['a','b','c','I','II','III'][i-18]),x:(563-coords[i][1])/474,y:(coords[i][0]-27)/388}))}
 let sets=[],set=example,user,scores={},cards={},historyRows=[]
 const admin=()=>user?.role==='admin'
+const titleOrder=new Intl.Collator('nl',{sensitivity:'base',numeric:true})
+const byTitle=(a,b)=>titleOrder.compare(a.title,b.title)
 function resetState(){
  user=null;sets=[];scores={};cards={};historyRows=[];set=example
 }
@@ -22,7 +24,7 @@ async function enter(e){
  try{
   user=await cloud.enter(n.value,p.value)
   const [all,rows]=await Promise.all([cloud.sets(),admin()?[]:cloud.results(user.id)])
-  sets=all.sort((a,b)=>a.created-b.created)
+  sets=all.sort(byTitle)
   historyRows=rows
   for(const row of rows){scores[row.id]=row.score;cards[row.id]=row.card}
   home()
@@ -81,7 +83,7 @@ async function save(){
  try{
   const saved=await cloud.add(draft)
   if(user!==current)return
-  sets.push(saved);pages=[];library()
+  sets.push(saved);sets.sort(byTitle);pages=[];library()
  }catch(e){
   if(current!==user)return
   main.innerHTML='<p>Opslaan mislukt. Controleer de verbinding en de grootte van de kaart.</p>'+btn('Opnieuw','save()')+btn('Terug','library()')
@@ -256,7 +258,7 @@ function renderCards(earned,rows,initial=0,revoke){
  panel.setAttribute('role','tabpanel')
  const archived=rows.filter(r=>earned[r.id]&&!r.topo.startsWith('tafel-')&&!sets.some(s=>s.id===r.topo))
  const extra=new Map(archived.map(r=>[r.topo,{id:r.topo,title:r.title}]))
- const groups=[[...sets,...extra.values()],[...tables.slice(1),tables[0]]]
+ const groups=[[...sets,...extra.values()].sort(byTitle),[...tables.slice(1),tables[0]]]
  function select(index){
   Array.from(tabs.children).forEach((button,i)=>{
    button.setAttribute('aria-selected',i===index)
