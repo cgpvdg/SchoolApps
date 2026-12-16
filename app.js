@@ -20,7 +20,7 @@ const btn=(label,fn,style='')=>'<button class="'+style+'" onclick="'+fn+'">'+lab
 const hero=html=>'<div class="panel split hero">'+$('#land').innerHTML+html+'</div>'
 function login(){
  nav.innerHTML=''
- main.innerHTML=hero('<form><span class="tag">Mijn SchoolApps</span><h1>Welkom terug!</h1><p>Log in om verder te leren.</p><label>Naam<input required autocomplete="username" placeholder="Melle"></label><label>Pincode<input required type="password" maxlength="4" inputmode="numeric" placeholder="••••" autocomplete="current-password"></label><p id="error"></p><button class="primary" style="width:100%">Inloggen →</button></form>')
+ main.innerHTML=hero('<form><span class="tag">Mijn SchoolApps</span><h1>Welkom terug!</h1><p>Log in om verder te leren.</p><label>Naam<input required autocomplete="username" placeholder="Naam"></label><label>Pincode<input required type="password" maxlength="4" inputmode="numeric" placeholder="••••" autocomplete="current-password"></label><p id="error"></p><button class="primary" style="width:100%">Inloggen →</button></form>')
  $('form').onsubmit=e=>{e.preventDefault();let [n,p]=e.target.elements;if(n.value.trim().toLowerCase()==='melle'&&p.value==='0000')home();else $('#error').textContent='Controleer je naam en pincode.'}
 }
 login()
