@@ -231,7 +231,7 @@ function check(value){
  if(locked)return
  locked=true
  const p=queue[index++]
- const ok=clockMode()?(level===2?matchesTime(value,p.t):value===p.t):!mathMode()&&level===2?acceptsSpelling(value,p.name,set.items):value===p.name
+ const ok=clockMode()?(level===2?matchesTime(value,p.t,set.d===1):value===p.t):!mathMode()&&level===2?acceptsSpelling(value,p.name,set.items):value===p.name
  if(ok)right++;else miss.push(p)
  if(!clockMode()&&!mathMode()&&level===1)highlight(set.items.indexOf(p))
  $('#play').innerHTML='<aside>'+(ok?'⭐ Goed zo!':'Bijna! Onthoud deze.')+'<h2>'+esc(p.code+' = '+p.name)+'</h2></aside>'+btn(index===queue.length?'Bekijk score':'Volgende →','question()','primary')

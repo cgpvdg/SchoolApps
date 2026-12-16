@@ -51,13 +51,18 @@ const assert=require('node:assert')
   expect(set.id==='klok-13','Keuze')
   expect(matchesTime('Kwart over 10',615)&&matchesTime('10 voor half 12',680)&&matchesTime('9 uur',540),'Voorbeelden')
   expect(matchesTime('half één',750)&&!matchesTime('half twaalf',750),'Uurgrens')
-  for(let t=60;t<780;t+=5)expect(matchesTime(spoken(t),t)&&matchesTime(digital(t),t),'Tijd '+t)
+  for(let t=60;t<780;t+=5)expect(matchesTime(spoken(t),t,true)&&matchesTime(digital(t),t)&&!matchesTime(digital(t),t,true),'Tijd '+t)
+  expect(!matchesTime('10.15',615,true)&&!matchesTime('9',540,true)&&matchesTime('kwart over 10',615,true),'Uitgeschreven tijd')
+  clockLevels(7)
+  start(2,true)
+  check(queue[0].code)
+  expect(right===0,'Overtypen bij Digitaal Meester')
   for(let c=0;c<8;c++)for(let l=0;l<3;l++)for(const short of [true,false]){
    clockLevels(c)
    document.querySelectorAll('.tile')[l].querySelector(short?'button':'.primary').click()
    const count=short?6:l?12:8
    expect(queue.length===count&&new Set(queue.map(q=>q.t)).size===count,'Aantal')
-   if(!l)expect(queue.every((q,i)=>Math.floor(q.t/60)===i+1),'Volgorde')
+   if(!l)expect(queue.every((q,i)=>!i||Math.floor(q.t/60)>Math.floor(queue[i-1].t/60)),'Volgorde')
    for(const q of queue){
     if(l===2){
      const f=document.querySelector('#play form')

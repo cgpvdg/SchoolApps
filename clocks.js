@@ -15,7 +15,8 @@ function spoken(t){
  const h=Math.floor(t/60)%12||12,n=h%12+1
  return [h+' uur','5 over '+h,'10 over '+h,'kwart over '+h,'10 voor half '+n,'5 voor half '+n,'half '+n,'5 over half '+n,'10 over half '+n,'kwart voor '+n,'10 voor '+n,'5 voor '+n][t%60/5]
 }
-function matchesTime(value,t){
+function matchesTime(value,t,wordsOnly=false){
+ if(wordsOnly&&(!/uur|half|over|voor/i.test(value)||/[.:]/.test(value)))return false
  const words='nul een twee drie vier vijf zes zeven acht negen tien elf twaalf dertien veertien vijftien zestien zeventien achttien negentien twintig'.split(' ')
  const s=value.toLowerCase().replaceAll('é','e').replace(/[a-z]+/g,w=>words.includes(w)?String(words.indexOf(w)):w)
   .replace(/minuten|uur|\s/g,'').replace('.',':').replace(/^0(?=\d)/,'').replace(/^15(voor|over)/,'kwart$1')
@@ -38,7 +39,9 @@ function clockRound(group,l,short){
  const minutes=[[0],[30],[15,45],[0,30,15,45,5,10,20,25,35,40,50,55]][group]
  const five=shuffle([5,25,35,55]),ten=shuffle([10,20,40,50])
  const offsets=group===3?shuffle([0,30,...shuffle([15,45]),...five.flatMap((m,i)=>[m,ten[i]])].slice(0,count)):shuffle(minutes)
- return (l?shuffle(hours):hours).slice(0,count).map((h,i)=>{
+ const selected=shuffle(hours).slice(0,count)
+ if(l===0)selected.sort((a,b)=>a-b)
+ return selected.map((h,i)=>{
   const t=h*60+offsets[i%offsets.length]
   return {t,code:digital(t),name:spoken(t)}
  })
