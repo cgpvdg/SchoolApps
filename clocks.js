@@ -10,7 +10,10 @@ function dial(t){
  }
  return face+'<g stroke-linecap="round"><path d="M0 5V-48" stroke="#17384a" stroke-width="10" transform="rotate('+t/2+')"/><path d="M0 8V-82" stroke="#d74929" stroke-width="6" transform="rotate('+t*6+')"/></g><circle r="6" fill="#17384a"/></svg>'
 }
-const digital=t=>(Math.floor(t/60)%12||12)+':'+String(t%60).padStart(2,'0')
+function digital(t,use24=false){
+ const hour=Math.floor(t/60)
+ return (use24?String(hour).padStart(2,'0'):hour%12||12)+':'+String(t%60).padStart(2,'0')
+}
 function spoken(t){
  const h=Math.floor(t/60)%12||12,n=h%12+1
  return [h+' uur','5 over '+h,'10 over '+h,'kwart over '+h,'10 voor half '+n,'5 voor half '+n,'half '+n,'5 over half '+n,'10 over half '+n,'kwart voor '+n,'10 voor '+n,'5 voor '+n][t%60/5]
@@ -24,7 +27,7 @@ function matchesTime(value,t,wordsOnly=false){
  return s===digital(t)||s===spoken(t).replace(/uur|\s/g,'')||(m===20&&s==='20over'+h)||(m===40&&s==='20voor'+(h%12+1))
 }
 function clockMenu(){
- main.innerHTML='<span class="tag">Rekenen</span><h1>Klokkijken</h1><p>Welke klok wil je leren lezen?</p><div class="row">'+clockTypes.map((name,d)=>'<button class="tile clockType" onclick="clockGroup('+d+')">'+(d?'<span class="digital">10:10</span>':dial(610))+'<b>'+name+' →</b></button>').join('')+'</div>'
+ main.innerHTML='<span class="tag">Tijden</span><h1>Klokkijken</h1><p>Welke klok wil je leren lezen?</p><div class="row">'+clockTypes.map((name,d)=>'<button class="tile clockType" onclick="clockGroup('+d+')">'+(d?'<span class="digital">10:10</span>':dial(610))+'<b>'+name+' →</b></button>').join('')+'</div>'
 }
 function clockGroup(d){
  main.innerHTML=btn('← Klokkijken','clockMenu()')+'<h1 style="margin-top:20px">'+clockTypes[d]+'</h1><div class="row">'+clockGroups.map((g,i)=>'<button class="tile" onclick="clockLevels('+(d*4+i)+')"><b>'+g+'</b>'+['Bijvoorbeeld 3 uur','Bijvoorbeeld half 4','Kwart over en kwart voor','In stappen van 5 minuten'][i]+'</button>').join('')+'</div>'
@@ -33,17 +36,20 @@ function clockLevels(i){
  set=clockSets[i]
  main.innerHTML=btn('← '+clockTypes[set.d],'clockGroup('+set.d+')')+'<h1 style="margin-top:20px">'+set.title+'</h1><p>Oefen met 6 klokken of maak de volledige ronde foutloos voor een Fat Card.</p><div class="row">'+levels.map((name,l)=>'<article class="tile"><i>'+['🌱','🧭','🏆'][l]+'</i><b>'+name+'</b><p>'+(l===2?'Vul zelf de tijd in':'Kies uit '+(l?5:3)+(set.d?' klokken':' tijden'))+' · '+(l?12:8)+' vragen</p>Beste score · '+(scores[set.id+l]??'–')+'%<div class="clockButtons">'+btn('Oefenen','start('+l+',true)')+btn('Volledige ronde','start('+l+')','primary')+'</div></article>').join('')+'</div>'
 }
-function clockRound(group,l,short){
+function clockRound(group,l,short,isDigital){
+ const use24=isDigital&&l>0
  const hours=Array.from({length:12},(_,i)=>i+1)
  const count=short?6:l?12:8
  const minutes=[[0],[30],[15,45],[0,30,15,45,5,10,20,25,35,40,50,55]][group]
  const five=shuffle([5,25,35,55]),ten=shuffle([10,20,40,50])
  const offsets=group===3?shuffle([0,30,...shuffle([15,45]),...five.flatMap((m,i)=>[m,ten[i]])].slice(0,count)):shuffle(minutes)
  const selected=shuffle(hours).slice(0,count)
+ const afternoon=use24?new Set(shuffle(selected).slice(0,count/2)):null
  if(l===0)selected.sort((a,b)=>a-b)
  return selected.map((h,i)=>{
-  const t=h*60+offsets[i%offsets.length]
-  return {t,code:digital(t),name:spoken(t)}
+  const hour=use24?h%12+(afternoon.has(h)?12:0):h
+  const t=hour*60+offsets[i%offsets.length]
+  return {t,code:digital(t,use24),name:spoken(t)}
  })
 }
 function clockQuestion(p){

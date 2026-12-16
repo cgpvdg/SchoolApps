@@ -49,6 +49,8 @@ const assert=require('node:assert')
  await p.evaluate(async()=>{
   const expect=(ok,label)=>{if(!ok)throw Error(label)}
   expect(set.id==='klok-13','Keuze')
+  expect(digital(30,true)==='00:30'&&matchesTime('half één',30,true),'Middernacht')
+  expect(digital(1335,true)==='22:15'&&matchesTime('kwart over 10',1335,true)&&!matchesTime('22:15',1335,true),'Avond')
   expect(matchesTime('Kwart over 10',615)&&matchesTime('10 voor half 12',680)&&matchesTime('9 uur',540),'Voorbeelden')
   expect(matchesTime('half één',750)&&!matchesTime('half twaalf',750),'Uurgrens')
   for(let t=60;t<780;t+=5)expect(matchesTime(spoken(t),t,true)&&matchesTime(digital(t),t)&&!matchesTime(digital(t),t,true),'Tijd '+t)
@@ -62,6 +64,8 @@ const assert=require('node:assert')
    document.querySelectorAll('.tile')[l].querySelector(short?'button':'.primary').click()
    const count=short?6:l?12:8
    expect(queue.length===count&&new Set(queue.map(q=>q.t)).size===count,'Aantal')
+   if(set.d&&l)expect(queue.filter(q=>q.t>=720).length===count/2,'Beide daghelften')
+   for(const q of queue)expect(q.code===digital(q.t,set.d&&l>0),'Kloknotatie')
    if(!l)expect(queue.every((q,i)=>!i||Math.floor(q.t/60)>Math.floor(queue[i-1].t/60)),'Volgorde')
    for(const q of queue){
     if(l===2){

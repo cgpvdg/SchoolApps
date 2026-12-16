@@ -109,7 +109,7 @@ function home(){
  menu();main.innerHTML='<h1>Hoi '+esc(user.name)+'! 👋</h1><p>' + (admin()?'Administrator · Beheer topo’s en bekijk de kinderen.':'Wat wil je vandaag oefenen?')+'</p><div class="apps">'+
  '<article class="panel"><div class="landscape">'+$('#land').innerHTML+'</div><span class="tag">Aardrijkskunde</span><h2>Topo</h2><p>Reis door Nederland en verzamel Fat Cards.</p>'+btn('Open Topo →','library()','primary')+'</article>'+
  '<article class="panel"><div class="mathArt" aria-hidden="true"><b>6</b> × <b>7</b> = <b>42</b></div><span class="tag">Rekenen</span><h2>Tafels</h2><p>Leer vermenigvuldigen met de tafels van 1 t/m 12.</p>'+btn('Open Tafels →','tableMenu()','primary')+'</article>'+
- '<article class="panel"><div class="mathArt clockArt">'+dial(610)+'</div><span class="tag">Rekenen</span><h2>Klokkijken</h2><p>Leer tijden lezen op een analoge en digitale klok.</p>'+btn('Open Klokkijken →','clockMenu()','primary')+'</article></div>'
+ '<article class="panel"><div class="mathArt clockArt">'+dial(610)+'</div><span class="tag">Tijden</span><h2>Klokkijken</h2><p>Leer tijden lezen op een analoge en digitale klok.</p>'+btn('Open Klokkijken →','clockMenu()','primary')+'</article></div>'
 }
 const tables=Array.from({length:13},(_,n)=>({
  id:'tafel-'+n,number:n,title:n?'Tafel van '+n:'Alle tafels'
@@ -177,7 +177,7 @@ function practiceSize(){return Math.ceil(set.items.length/4)}
 function start(l,shortRound=false){
  level=l
  practice=shortRound&&(!mathMode()||set.number===0)
- if(clockMode())queue=clockRound(set.g,l,practice)
+ if(clockMode())queue=clockRound(set.g,l,practice,set.d)
  else if(mathMode())queue=makeSums(set.number,l,practice)
  else{
  queue=shuffle(set.items)
