@@ -59,8 +59,10 @@ async function inspectChild(child){
   if(!admin())return
   main.innerHTML=btn('← Kinderen','childrenView()')+'<section class="panel"><h1>'+esc(child.name)+'</h1><h2>Topo · beste scores</h2>'+
    (rows.map(r=>'<p>'+esc(r.title)+' · '+levels[r.level]+' · <b>'+r.score+'%</b></p>').join('')||'<p>Nog geen volledige rondes gespeeld.</p>')+
-   '<h2>Fat Cards · '+rows.filter(r=>r.card).length+'</h2><div class="row"></div></section>'
-  for(const r of rows.filter(r=>r.card)){
+   '<h2>Fat Cards · '+rows.filter(r=>r.card).length+'</h2><div class="decks"></div></section>'
+  const groups=new Map()
+  for(const r of rows.filter(r=>r.card).sort((a,b)=>a.level-b.level)){
+   if(!groups.has(r.topo))groups.set(r.topo,deck(r.title))
    const div=document.createElement('div')
    div.innerHTML=card({id:r.topo,title:r.title},Number(r.level),true)
    const b=document.createElement('button')
@@ -69,7 +71,7 @@ async function inspectChild(child){
     if(!admin()||!confirm('Fat Card voor '+r.title+' · '+levels[r.level]+' verwijderen? De score blijft bewaard.'))return
     try{await cloud.revoke(child.id,r.id);await inspectChild(child)}catch(e){alert(errorMessage(e))}
    }
-   div.append(b);$('main .row').append(div)
+   div.append(b);groups.get(r.topo).append(div)
   }
  }catch(e){alert(errorMessage(e))}
 }
@@ -189,9 +191,25 @@ function check(value){
  $('#play button').focus()
 }
 function card(s,l,won=cards[s.id+l]){
- return '<div class="card '+(won?'':'muted')+'">✦ FAT CARD ✦<i>'+(won?['🦊','🐲','🦅','🐯','🦉','🐳'][((s.id==='ov'?0:s.id==='nl'?3:s.id.charCodeAt(0))+l)%6]:'🔒')+'</i><b>'+esc(s.title)+'</b>'+levels[l]+'<br>'+'★'.repeat(l+1)+'</div>'
+ return '<div class="card '+(won?'':'muted')+'"><span>✦ FAT CARD ✦</span><i>'+(won?['🦊','🐲','🦅','🐯','🦉','🐳'][((s.id==='ov'?0:s.id==='nl'?3:s.id.charCodeAt(0))+l)%6]:'🔒')+'</i><b>'+esc(s.title)+'</b>'+levels[l]+'<br>'+'★'.repeat(l+1)+'</div>'
 }
-function collection(){main.innerHTML='<h1>Mijn Fat Cards</h1><p>Haal 100% om een kaart te verdienen.</p><div class="row">'+sets.map(s=>levels.map((_,l)=>card(s,l)).join('')).join('')+historyRows.filter(r=>cards[r.id]&&!sets.some(s=>s.id===r.topo)).map(r=>card({id:r.topo,title:r.title},Number(r.level),true)).join('')+'</div>'}
+function deck(title){
+ const section=document.createElement('section')
+ section.innerHTML='<h3>'+esc(title)+'</h3><div class="deck"></div>'
+ $('.decks').append(section)
+ return section.lastElementChild
+}
+function collection(){
+ main.innerHTML='<h1>Mijn Fat Cards</h1><p>Haal 100% om een kaart te verdienen.</p><div class="decks"></div>'
+ const groups=new Map(sets.map(s=>[s.id,s]))
+ for(const r of historyRows){
+  if(cards[r.id]&&!groups.has(r.topo))groups.set(r.topo,{id:r.topo,title:r.title})
+ }
+ for(const s of groups.values()){
+  const active=sets.includes(s)
+  deck(s.title).innerHTML=levels.map((_,l)=>active||cards[s.id+l]?card(s,l):'').join('')
+ }
+}
 async function finish(){
  const score=Math.floor(100*right/queue.length),key=set.id+level
  let fresh=false

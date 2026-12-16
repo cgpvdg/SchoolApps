@@ -19,6 +19,16 @@ const assert=require('node:assert')
  await p.fill('input:first-of-type >> nth=0','Testkind')
  await p.fill('[type=password]','0000')
  await p.click('form button')
+ await p.click('nav .gold')
+ assert.equal(await p.locator('.deck').count(),2)
+ for(const width of [320,375,768,1280]){
+  await p.setViewportSize({width,height:800})
+  assert(await p.evaluate(()=>{
+   const aligned=el=>el.children.length===3&&new Set([...el.children].map(c=>c.offsetTop)).size===1&&el.scrollWidth<=el.clientWidth
+   return aligned(document.querySelector('nav'))&&[...document.querySelectorAll('.deck')].every(aligned)&&document.documentElement.scrollWidth<=innerWidth
+  }), 'Indeling op '+width+'px')
+ }
+ await p.click('text=Mijn apps')
  await p.click('text=Open Topo')
  await p.waitForFunction(()=>nl.map&&example.map)
  assert.deepStrictEqual(await p.evaluate(()=>['Ysel','Ijsel','ijssel','Vecht',''].map(
