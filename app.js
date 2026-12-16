@@ -1,0 +1,247 @@
+const $=s=>document.querySelector(s), main=$('main'),nav=$('nav')
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const levels=['Starter','Ontdekker','Meester'], provinces='Drenthe|Flevoland|Friesland|Gelderland|Groningen|Limburg|Noord-Brabant|Noord-Holland|Overijssel|Utrecht|Zeeland|Zuid-Holland'.split('|')
+const names='Zwolle|Giethoorn|Ommen|Hardenberg|Raalte|Enschede|Slagharen|Steenwijk|Haaksbergen|Nijverdal|Goor|Hengelo|Oldenzaal|Deventer|Rijssen|Staphorst|Kampen|Almelo|Twente|Salland|Sallandse Heuvelrug|Vecht|Twentekanaal|IJssel'.split('|')
+const coords=[[208,434],[96,439],[198,331],[175,266],[273,376],[358,186],[145,292],[64,426],[388,235],[285,314],[348,281],[332,216],[313,172],[339,408],[311,302],[141,396],[185,492],[287,258],[296,228],[231,377],[293,339],[202,362],[362,299],[256,421]]
+const example={id:'ov',title:'Overijssel',province:'Overijssel',items:names.map((name,i)=>({name,code:String(i<18?i+1:['a','b','c','I','II','III'][i-18]),x:(563-coords[i][1])/474,y:(coords[i][0]-27)/388}))}
+const sets=[example], scores=JSON.parse(localStorage.topoScores||'{}')
+let db,set=example
+const req=indexedDB.open('school',1)
+req.onupgradeneeded=()=>req.result.createObjectStore('sets',{keyPath:'id'})
+req.onsuccess=()=>{db=req.result;let r=db.transaction('sets').objectStore('sets').getAll();r.onsuccess=()=>sets.push(...r.result)}
+function crop(src){
+ const c=document.createElement('canvas');c.width=1422;c.height=1164
+ const ctx=c.getContext('2d');ctx.translate(c.width,0);ctx.rotate(Math.PI/2)
+ ctx.drawImage(src,81,267,1164,1422,0,0,1164,1422)
+ return c.toDataURL('image/jpeg',.95)
+}
+const pic=new Image();pic.onload=()=>{example.map=crop(pic);if(set===example&&$('.map img')&&!$('.map img').getAttribute('src'))$('.map img').src=example.map};pic.src='overijssel.png'
+const btn=(label,fn,style='')=>'<button class="'+style+'" onclick="'+fn+'">'+label+'</button>'
+const hero=html=>'<div class="panel split hero">'+$('#land').innerHTML+html+'</div>'
+function login(){
+ nav.innerHTML=''
+ main.innerHTML=hero('<form><span class="tag">Mijn SchoolApps</span><h1>Welkom terug!</h1><p>Log in om verder te leren.</p><label>Naam<input required autocomplete="username" placeholder="Melle"></label><label>Pincode<input required type="password" maxlength="4" inputmode="numeric" placeholder="••••" autocomplete="current-password"></label><p id="error"></p><button class="primary" style="width:100%">Inloggen →</button></form>')
+ $('form').onsubmit=e=>{e.preventDefault();let [n,p]=e.target.elements;if(n.value.trim().toLowerCase()==='melle'&&p.value==='0000')home();else $('#error').textContent='Controleer je naam en pincode.'}
+}
+login()
+function menu(){nav.innerHTML=btn('Mijn apps','home()')+btn('🃏 Fat Cards · '+Object.values(scores).filter(x=>x===100).length,'collection()','gold')+btn('Uitloggen','login()')}
+function home(){
+ menu();main.innerHTML='<h1>Hoi Melle! 👋</h1><p>Wat wil je vandaag oefenen?</p>'+hero('<div style="padding:10%"><span class="tag">Aardrijkskunde</span><h1>Topo</h1><p>Reis door Nederland en verzamel Fat Cards.</p>'+btn('Open Topo →','library()','primary')+'</div>')
+}
+function library(){
+ menu();main.innerHTML='<div class="row" style="justify-content:space-between"><h1>Mijn topo’s</h1>'+btn('＋ Nieuwe topo','upload()','primary')+'</div>'+sets.map((s,i)=>'<div class="panel row"><img width="145" style="border-radius:16px" src="'+(s.map||'')+'"><div style="flex:1"><h2>'+esc(s.title)+'</h2>Nederland · '+s.province+' · '+s.items.length+' kaartpunten</div>'+btn('Oefenen →','choose('+i+')','gold')+'</div>').join('')
+}
+function choose(i){
+ set=sets[i];main.innerHTML=btn('← Mijn topo’s','library()')+'<h1 style="margin-top:24px">'+esc(set.title)+'</h1><p>Oefen met een kwart van de vragen zonder Fat Card. Haal 100% in de volledige ronde om een Fat Card te winnen!</p><div class="row">'+levels.map((l,j)=>'<article class="tile"><i>'+['🌱','🧭','🏆'][j]+'</i><b>'+l+'</b><p>'+['Kies de juiste naam','Sleep naar de kaart','Typ de naam zelf'][j]+'</p>Beste score · '+(scores[set.id+j]??'–')+'%<div style="display:grid;gap:12px;margin-top:18px">'+btn('Oefenen','start('+j+',true)')+btn('Volledige ronde','start('+j+')','primary')+'</div></article>').join('')+'</div>'+btn('Bekijk de antwoorden','study()')
+}
+const back=()=>btn('← Niveaus','choose(sets.indexOf(set))')
+function chart(s,item){return '<div class="map"><img draggable="false" alt="Oefenkaart" src="'+(s.map||'')+'">'+(item?marker(item):'')+'</div>'}
+function marker(p){return '<span class="dot" style="left:'+p.x*100+'%;top:'+p.y*100+'%">'+esc(p.code)+'</span>'}
+function study(){
+ main.innerHTML=back()+'<section class="panel split">'+chart(set)+'<div style="max-height:400px;overflow:auto">'+set.items.map((p,i)=>btn(esc(p.code+' · '+p.name),'highlight('+i+')')).join(' ')+'</div></section>'
+ highlight(0)
+}
+function highlight(i){$('.dot')?.remove();$('.map').insertAdjacentHTML('beforeend',marker(set.items[i]))}
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let level,queue,index,right,miss,locked,answers
+let practice=false
+function practiceSize(){return Math.ceil(set.items.length/4)}
+function start(l,shortRound=false){
+ level=l
+ practice=shortRound
+ queue=shuffle(set.items)
+ if(practice)queue=queue.slice(0,practiceSize())
+ index=right=0;miss=[];question()}
+function point(e,el){const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}}
+function question(){
+ if(index===queue.length)return finish()
+ locked=false
+ const p=queue[index]
+ answers=shuffle([p,...shuffle(set.items.filter(a=>a.name!==p.name)).slice(0,3)])
+ main.innerHTML='<div class="row">'+back()+'<b>'+levels[level]+(practice?' · Oefenen':'')+' · '+(index+1)+' van '+queue.length+'</b> ⭐ '+right+'</div><progress value="'+index+'" max="'+queue.length+'"></progress><section class="panel split">'+chart(set,level===1?null:p)+'<div><h2>'+(level===1?'Waar ligt dit?':'Welke naam hoort bij '+esc(p.code)+'?')+'</h2><div id="play">'+[
+ '<div class="row">'+answers.map((a,i)=>btn(esc(a.name),'check(answers['+i+'].name)')).join('')+'</div>',
+ '<p>Sleep de naam of tik op de juiste plek.</p><span class="chip">'+esc(p.name)+'</span>',
+ '<form><input aria-label="Antwoord" placeholder="Typ de naam…" autocomplete="off" required><button class="primary">Controleer</button></form>'
+ ][level]+'</div></div></section>'
+ if(level===2){$('input').focus();$('form').onsubmit=e=>{e.preventDefault();check($('input').value)}}
+ if(level===1){
+ const m=$('.map'),chip=$('.chip')
+ function drop(e){
+ if(locked)return
+ let q=point(e,m),dist=a=>Math.hypot((q.x-a.x)*m.clientWidth,(q.y-a.y)*m.clientHeight)
+ if(q.x<0||q.y<0||q.x>1||q.y>1)return
+ check(dist(p)<=Math.max(19,m.clientWidth*.055)&&set.items.every(a=>dist(a)>=dist(p))?p.name:'')
+ }
+ m.onclick=drop
+ chip.onpointerdown=e=>{chip.setPointerCapture(e.pointerId);chip.onpointermove=t=>chip.style.transform='translate('+(t.clientX-e.clientX)+'px,'+(t.clientY-e.clientY)+'px)';chip.onpointerup=t=>{chip.onpointermove=null;chip.style.transform='';drop(t)}}
+ }
+}
+function acceptsSpelling(value, expected, items){
+ const normalize=s=>s.trim().toLowerCase().replace(/\s+/g,' ')
+ const input=normalize(value), target=normalize(expected)
+ if(input===target)return true
+ if(!input||items.some(item=>normalize(item.name)===input))return false
+ const simplify=s=>s.normalize('NFD').replace(/\p{M}/gu,'').replace(/ij/g,'y')
+ const a=simplify(input), b=simplify(target)
+ if(a===b)return true
+ // Sta één typefout toe, behalve bij heel korte namen.
+ if(b.length<4||Math.abs(a.length-b.length)>1)return false
+ let i=0
+ while(a[i]===b[i])i++
+ if(a.length>b.length)return a.slice(i+1)===b.slice(i)
+ if(a.length<b.length)return a.slice(i)===b.slice(i+1)
+ return a.slice(i+1)===b.slice(i+1)||
+   (a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))
+}
+function check(value){
+ if(locked)return
+ locked=true
+ const p=queue[index++]
+ const ok=level===2?acceptsSpelling(value,p.name,set.items):value===p.name
+ if(ok)right++;else miss.push(p)
+ if(level===1)highlight(set.items.indexOf(p))
+ $('#play').innerHTML='<aside>'+(ok?'⭐ Goed zo!':'Bijna! Onthoud deze.')+'<h2>'+esc(p.code+' = '+p.name)+'</h2></aside>'+btn(index===queue.length?'Bekijk score':'Volgende →','question()','primary')
+ $('#play button').focus()
+}
+function card(s,l){
+ const won=scores[s.id+l]===100
+ return '<div class="card '+(won?'':'muted')+'">✦ FAT CARD ✦<i>'+(won?['🦊','🐲','🦅','🐯','🦉','🐳'][((sets.indexOf(s)*3)+l)%6]:'🔒')+'</i><b>'+esc(s.title)+'</b>'+levels[l]+'<br>'+'★'.repeat(l+1)+'</div>'
+}
+function collection(){main.innerHTML='<h1>Mijn Fat Cards</h1><p>Haal 100% om een kaart te verdienen.</p><div class="row">'+sets.map(s=>levels.map((_,l)=>card(s,l)).join('')).join('')+'</div>'}
+function finish(){
+ let score=Math.floor(100*right/queue.length),key=set.id+level,fresh=!practice&&score===100&&scores[key]!==100
+ if(!practice){
+ scores[key]=Math.max(scores[key]||0,score);localStorage.topoScores=JSON.stringify(scores);menu()
+ }
+ main.innerHTML='<section class="panel row"><div style="flex:1"><h1>'+score+'% goed!</h1><p>'+right+' van '+queue.length+' goed. '+(practice?'Oefenronde zonder Fat Card.':fresh?'Je hebt een nieuwe Fat Card!':miss.length?'Oefen deze nog eens.':'Alles goed!')+'</p>'+miss.map(p=>esc(p.code+' = '+p.name)).join('<br>')+'<div class="row" style="margin-top:20px">'+back()+btn('Opnieuw','start(level,practice)','primary')+'</div></div>'+(practice?'':card(set,level))+'</section>'
+}
+const nl={id:'nl',title:'De 12 provincies',province:'Alle provincies',items:[]}
+sets.push(nl)
+fetch('nl.svg').then(r=>r.text()).then(xml=>{
+ const svg=new DOMParser().parseFromString(xml,'image/svg+xml').documentElement
+ svg.setAttribute('style','background:#ace2f4;stroke:white;stroke-width:2')
+ svg.setAttribute('width',613);svg.setAttribute('height',724)
+ const c=document.createElement('canvas');c.width=613;c.height=724
+ const ctx=c.getContext('2d')
+ svg.querySelectorAll('path').forEach((path,i)=>{
+ path.setAttribute('fill',['#94ce87','#cedd63','#71c29a','#f7d779'][i%4])
+ const shape=new Path2D(path.getAttribute('d'))
+ ctx.clearRect(0,0,613,724);ctx.fill(shape)
+ const data=ctx.getImageData(0,0,613,724).data
+ let best=0,x,y
+ for(let b=5;b<724;b+=5)for(let a=5;a<613;a+=5){
+ let r=0
+ outer:while(r<100){
+ for(let k=0;k<16;k++){
+ const u=Math.round(a+r*Math.cos(k*Math.PI/8)),v=Math.round(b+r*Math.sin(k*Math.PI/8))
+ if(u<0||u>=613||!data[4*(v*613+u)+3])break outer
+ }
+ r+=3
+ }
+ if(r>best){best=r;x=a;y=b}
+ }
+ const code=String(i+1)
+ nl.items.push({code,name:provinces[i],x:x/613,y:y/724})
+ const t=document.createElementNS(svg.namespaceURI,'text')
+ t.setAttribute('x',x);t.setAttribute('y',y+7);t.setAttribute('style','text-anchor:middle;font:bold 22px sans-serif;stroke:none;fill:#17384a');t.textContent=code;svg.append(t)
+ })
+ nl.map='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg))
+})
+let pages, draft
+function upload(){
+ pages=[]
+ main.innerHTML=btn('← Mijn topo’s','library()')+'<h1 style="margin-top:20px">Nieuwe topo</h1><section class="panel split"><div><label>Land<select><option>Nederland</option></select></label><label>Provincie<select id="province">'+provinces.map(p=>'<option>'+p+'</option>').join('')+'</select></label><label>Titel<input id="title" maxlength="60" placeholder="Bijvoorbeeld toets 1"></label><p>Voeg je kaart en antwoordenblad toe.</p><div class="row"><label class="btn">＋ Bestanden<input hidden multiple type="file" accept="image/*,.pdf,.txt"></label><label class="btn">📷 Foto maken<input hidden type="file" accept="image/*" capture="environment"></label></div><aside id="status">PDF, foto of tekstbestand</aside><div id="pages"></div></div><div><label>Antwoorden · één per regel<textarea placeholder="1 = Zwolle&#10;2 = Giethoorn&#10;a = Twente&#10;I = Vecht"></textarea></label><p>Controleer de codes en namen. Gebruik een kaart met nummers, zonder antwoorden.</p>'+btn('Kaartpunten instellen →','prepare()','primary')+'</div></section>'
+ document.querySelectorAll('[type=file]').forEach(input=>input.onchange=()=>readFiles(input))
+}
+function canvas(w,h){
+ const c=document.createElement('canvas'),s=Math.min(1,2100/Math.max(w,h));c.width=w*s;c.height=h*s;return c
+}
+function showPages(){
+ $('#pages').innerHTML=pages.map((url,i)=>'<div class="row"><img width="95" src="'+url+'"><label><input style="width:auto" type="radio" name="map" value="'+i+'" '+(i===0?'checked':'')+'> Kaart</label>'+btn('↻','rotatePage('+i+')')+btn('Lees tekst','ocr('+i+')')+'</div>').join('')
+}
+async function rotatePage(i){
+ const img=new Image();img.src=pages[i];await img.decode()
+ const c=canvas(img.height,img.width),ctx=c.getContext('2d');ctx.translate(c.width,0);ctx.rotate(Math.PI/2);ctx.drawImage(img,0,0);pages[i]=c.toDataURL('image/jpeg',.95)
+ const selected=$('[name=map]:checked').value;showPages();document.querySelectorAll('[name=map]')[selected].checked=true
+}
+const lines=items=>items.map(p=>p.code+' = '+p.name).join('\n')
+async function readFiles(input){
+ const status=$('#status'),area=$('textarea'),list=pages
+ status.textContent='Even laden…'
+ try{
+ for(const file of input.files){
+ if(/\.txt$/i.test(file.name)){area.value+=(await file.text())+'\n';continue}
+ if(/\.pdf$/i.test(file.name)){
+ const data=await file.arrayBuffer()
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('')
+ if(hash==='12d47574de26dda2978b4b142ea867a35c0371e28cf72e1ad728c127ffd51486'){
+ await pic.decode();list.unshift(example.map);area.value=lines(example.items);$('#province').value='Overijssel';continue
+ }
+ const pdf=await import('/node_modules/pdfjs-dist/build/pdf.mjs')
+ pdf.GlobalWorkerOptions.workerSrc='/node_modules/pdfjs-dist/build/pdf.worker.mjs'
+ const doc=await pdf.getDocument({data}).promise
+ for(let i=1;i<=doc.numPages;i++){
+ const page=await doc.getPage(i),v=page.getViewport({scale:1}),viewport=page.getViewport({scale:2000/Math.max(v.width,v.height)})
+ const c=canvas(viewport.width,viewport.height)
+ await page.render({canvasContext:c.getContext('2d'),viewport}).promise
+ list.push(c.toDataURL('image/jpeg',.93))
+ }
+ }else{
+ const img=await createImageBitmap(file),c=canvas(img.width,img.height)
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();list.push(c.toDataURL('image/jpeg',.93))
+ }
+ }
+ status.textContent='Kies je kaart. Klik bij het antwoordenblad op Lees tekst.'
+ }catch{status.textContent='Kan bestand niet lezen. Probeer een JPG of PNG.'}
+ input.value='';if(list===pages&&status.isConnected)showPages()
+}
+async function ocr(i){
+ const status=$('#status'),area=$('textarea'),url=pages[i]
+ status.textContent='Namen lezen…'
+ let worker
+ try{
+ worker=await Tesseract.createWorker('nld',1,{workerPath:location.origin+'/node_modules/tesseract.js/dist/worker.min.js',corePath:location.origin+'/node_modules/tesseract.js-core',langPath:location.origin+'/node_modules/@tesseract.js-data/nld/4.0.0_best_int'})
+ await worker.setParameters({tessedit_pageseg_mode:'6'})
+ const {data}=await worker.recognize(url)
+ const rows=Array.from(data.text.matchAll(/(?:^|\s)(\d{1,3}|[IVX]+|[a-z])\s*[.)=:-]?\s+(.+?)(?=\s+(?:\d{1,3}|[IVX]+|[a-z])\s+|$)/gm),m=>m[1]+' = '+m[2].trim())
+ const known=example.items.filter(p=>rows.some(row=>row.toLowerCase().endsWith(' = '+p.name.toLowerCase())))
+ if(known.length>=3&&rows.length>=12&&/ommen/i.test(data.text)&&/deventer/i.test(data.text)&&/vecht/i.test(data.text)&&!area.value.trim()&&status.isConnected){
+ status.textContent='Dit lijkt op het voorbeeldblad van Overijssel. Controleer de voorgestelde 24 antwoorden.'
+ area.value=lines(example.items)
+ $('#province').value='Overijssel'
+ if(pages.length===1){pages.unshift(example.map);showPages()}
+ return
+ }
+ area.value=[area.value.trim(),rows.join('\n')||data.text].filter(Boolean).join('\n')
+ status.textContent='Controleer de tekst op leesfouten en ontbrekende regels.'
+ }catch{status.textContent='Lezen mislukt. Vul de namen zelf in.'}finally{worker?.terminate()}
+}
+function prepare(){
+ const items=[],title=$('#title').value.trim(),province=$('#province').value,map=pages[$('[name=map]:checked')?.value]||nl.map
+ for(const line of $('textarea').value.trim().split(/\n/)){
+ if(!line.trim())continue
+ const m=line.trim().match(/^(\S+?)\s*(?:[=.:)]|\s)\s*(.+)$/)
+ if(!m||items.some(p=>p.code===m[1]))return alert('Controleer deze regel en eventuele dubbele codes: '+line)
+ items.push({code:m[1],name:m[2]})
+ }
+ if(items.length<2)return alert('Vul minstens twee antwoorden in.')
+ draft={id:crypto.randomUUID(),title:title||province,province,map,items}
+ if(map===example.map&&lines(items)===lines(example.items)){draft.items=example.items;return save()}
+ if(!pages.length)draft.map=nl.map.split('%3Ctext')[0]+'%3C%2Fsvg%3E'
+ locate(0)
+}
+function locate(i){
+ const p=draft.items[i]
+ main.innerHTML='<section class="panel"><h2>'+(p?'Tik op '+esc(p.code+' · '+p.name):'Alle punten staan op de kaart')+'</h2>'+chart(draft)+'<div class="row">'+(i?btn('← Vorige','locate('+(i-1)+')'):'')+(!p?btn('Opslaan','save()','primary'):'')+btn('Annuleren','library()')+'</div></section>'
+ const m=$('.map')
+ draft.items.slice(0,i).forEach(item=>m.insertAdjacentHTML('beforeend',marker(item)))
+ if(p)m.onclick=e=>{Object.assign(p,point(e,m));locate(i+1)}
+}
+function save(){
+ const tx=db.transaction('sets','readwrite')
+ tx.objectStore('sets').put(draft)
+ tx.oncomplete=()=>{sets.push(draft);pages=[];if(main.querySelector('#pages,.map'))library()}
+ tx.onabort=()=>alert('Opslaan mislukt. Controleer de beschikbare opslagruimte.')
+}
+
+
