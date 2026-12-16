@@ -59,7 +59,7 @@ async function inspectChild(child,tab=0){
  try{
   const rows=await cloud.results(child.id)
   if(!admin())return
-  main.innerHTML=btn('← Kinderen','childrenView()')+'<section class="panel"><h1>'+esc(child.name)+'</h1><h2>Beste scores · Topo en Tafels</h2>'+
+  main.innerHTML=btn('← Kinderen','childrenView()')+'<section class="panel"><h1>'+esc(child.name)+'</h1><h2>Beste scores</h2>'+
    (rows.map(r=>'<p>'+esc(r.title)+' · '+levels[r.level]+' · <b>'+r.score+'%</b></p>').join('')||'<p>Nog geen volledige rondes gespeeld.</p>')+
    '<h2>Fat Cards · '+rows.filter(r=>r.card).length+'</h2><div class="decks"></div></section>'
   renderCards(Object.fromEntries(rows.map(r=>[r.id,r.card])),rows,tab,async(s,l,selected)=>{
@@ -108,7 +108,8 @@ login()
 function home(){
  menu();main.innerHTML='<h1>Hoi '+esc(user.name)+'! 👋</h1><p>' + (admin()?'Administrator · Beheer topo’s en bekijk de kinderen.':'Wat wil je vandaag oefenen?')+'</p><div class="apps">'+
  '<article class="panel"><div class="landscape">'+$('#land').innerHTML+'</div><span class="tag">Aardrijkskunde</span><h2>Topo</h2><p>Reis door Nederland en verzamel Fat Cards.</p>'+btn('Open Topo →','library()','primary')+'</article>'+
- '<article class="panel"><div class="mathArt" aria-hidden="true"><b>6</b> × <b>7</b> = <b>42</b></div><span class="tag">Rekenen</span><h2>Tafels</h2><p>Leer vermenigvuldigen met de tafels van 1 t/m 12.</p>'+btn('Open Tafels →','tableMenu()','primary')+'</article></div>'
+ '<article class="panel"><div class="mathArt" aria-hidden="true"><b>6</b> × <b>7</b> = <b>42</b></div><span class="tag">Rekenen</span><h2>Tafels</h2><p>Leer vermenigvuldigen met de tafels van 1 t/m 12.</p>'+btn('Open Tafels →','tableMenu()','primary')+'</article>'+
+ '<article class="panel"><div class="mathArt clockArt">'+dial(610)+'</div><span class="tag">Rekenen</span><h2>Klokkijken</h2><p>Leer tijden lezen op een analoge en digitale klok.</p>'+btn('Open Klokkijken →','clockMenu()','primary')+'</article></div>'
 }
 const tables=Array.from({length:13},(_,n)=>({
  id:'tafel-'+n,number:n,title:n?'Tafel van '+n:'Alle tafels'
@@ -161,7 +162,7 @@ function library(){
 function choose(i){
  set=sets[i];main.innerHTML=btn('← Mijn topo’s','library()')+'<h1 style="margin-top:24px">'+esc(set.title)+'</h1><p>Oefen met een kwart van de vragen zonder Fat Card. Haal 100% in de volledige ronde om een Fat Card te winnen!</p><div class="row">'+levels.map((l,j)=>'<article class="tile"><i>'+['🌱','🧭','🏆'][j]+'</i><b>'+l+'</b><p>'+['Kies de juiste naam','Sleep naar de kaart','Typ de naam zelf'][j]+'</p>Beste score · '+(scores[set.id+j]??'–')+'%<div style="display:grid;gap:12px;margin-top:18px">'+btn('Oefenen','start('+j+',true)')+btn('Volledige ronde','start('+j+')','primary')+'</div></article>').join('')+'</div>'+btn('Bekijk de antwoorden','study()')
 }
-const back=()=>btn('← Niveaus',mathMode()?'tableLevels(set.number)':'choose(sets.indexOf(set))')
+const back=()=>btn('← Niveaus',clockMode()?'clockLevels(clockSets.indexOf(set))':mathMode()?'tableLevels(set.number)':'choose(sets.indexOf(set))')
 function chart(s,item){return '<div class="map"><img draggable="false" alt="Oefenkaart" src="'+(s.map||'')+'">'+(item?marker(item):'')+'</div>'}
 function marker(p){return '<span class="dot" style="left:'+p.x*100+'%;top:'+p.y*100+'%">'+esc(p.code)+'</span>'}
 function study(){
@@ -176,7 +177,8 @@ function practiceSize(){return Math.ceil(set.items.length/4)}
 function start(l,shortRound=false){
  level=l
  practice=shortRound&&(!mathMode()||set.number===0)
- if(mathMode())queue=makeSums(set.number,l,practice)
+ if(clockMode())queue=clockRound(set.g,l,practice)
+ else if(mathMode())queue=makeSums(set.number,l,practice)
  else{
  queue=shuffle(set.items)
  if(practice)queue=queue.slice(0,practiceSize())
@@ -187,6 +189,7 @@ function question(){
  if(index===queue.length)return finish()
  locked=false
  const p=queue[index]
+ if(clockMode())return clockQuestion(p)
  if(mathMode())return sumQuestion(p)
  answers=shuffle([p,...shuffle(set.items.filter(a=>a.name!==p.name)).slice(0,3)])
  main.innerHTML='<div class="row">'+back()+'<b>'+levels[level]+(practice?' · Oefenen':'')+' · '+(index+1)+' van '+queue.length+'</b> ⭐ '+right+'</div><progress value="'+index+'" max="'+queue.length+'"></progress><section class="panel split">'+chart(set,level===1?null:p)+'<div><h2>'+(level===1?'Waar ligt dit?':'Welke naam hoort bij '+esc(p.code)+'?')+'</h2><div id="play">'+[
@@ -228,14 +231,14 @@ function check(value){
  if(locked)return
  locked=true
  const p=queue[index++]
- const ok=!mathMode()&&level===2?acceptsSpelling(value,p.name,set.items):value===p.name
+ const ok=clockMode()?(level===2?matchesTime(value,p.t):value===p.t):!mathMode()&&level===2?acceptsSpelling(value,p.name,set.items):value===p.name
  if(ok)right++;else miss.push(p)
- if(!mathMode()&&level===1)highlight(set.items.indexOf(p))
+ if(!clockMode()&&!mathMode()&&level===1)highlight(set.items.indexOf(p))
  $('#play').innerHTML='<aside>'+(ok?'⭐ Goed zo!':'Bijna! Onthoud deze.')+'<h2>'+esc(p.code+' = '+p.name)+'</h2></aside>'+btn(index===queue.length?'Bekijk score':'Volgende →','question()','primary')
  $('#play button').focus()
 }
 function card(s,l,won=cards[s.id+l]){
- return '<div class="card '+(won?'':'muted')+'"><span>✦ FAT CARD ✦</span><i>'+(won?s.id.startsWith('tafel-')?['🚀','🛸','🪐','🐙','🐬','🦈','🦁','🐯','🐆','🦕','🦖','🐉','🦋','🐝','🐞','🦜','🦚','🦩','🐼','🐨','🐻','🐧','🦭','🐋','🦄','🐴','🦓','🐵','🦍','🦧','🐸','🐢','🐊','🦇','🦉','🦅','⚡','🔥','💎'][Number(s.id.slice(6))*3+l]:['🦊','🐲','🦅','🐯','🦉','🐳'][((s.id==='ov'?0:s.id==='nl'?3:s.id.charCodeAt(0))+l)%6]:'🔒')+'</i><b>'+esc(s.title)+'</b>'+levels[l]+'<br>'+'★'.repeat(l+1)+'</div>'
+ return '<div class="card '+(won?'':'muted')+'"><span>✦ FAT CARD ✦</span><i>'+(won?s.id.startsWith('klok-')?Array.from('🌞🌝🌟🌱🌳🌴🐣🐥🐓🌈🌍🪐⚽🏀🏆🚲🚗🏎⛵🚢🛳🎈🎁👑')[clockSets.findIndex(c=>c.id===s.id)*3+l]:s.id.startsWith('tafel-')?['🚀','🛸','🪐','🐙','🐬','🦈','🦁','🐯','🐆','🦕','🦖','🐉','🦋','🐝','🐞','🦜','🦚','🦩','🐼','🐨','🐻','🐧','🦭','🐋','🦄','🐴','🦓','🐵','🦍','🦧','🐸','🐢','🐊','🦇','🦉','🦅','⚡','🔥','💎'][Number(s.id.slice(6))*3+l]:['🦊','🐲','🦅','🐯','🦉','🐳'][((s.id==='ov'?0:s.id==='nl'?3:s.id.charCodeAt(0))+l)%6]:'🔒')+'</i><b>'+esc(s.title)+'</b>'+levels[l]+'<br>'+'★'.repeat(l+1)+'</div>'
 }
 function deck(title){
  const section=document.createElement('section')
@@ -256,9 +259,9 @@ function renderCards(earned,rows,initial=0,revoke){
  panel.before(tabs)
  panel.id='cardPanel'
  panel.setAttribute('role','tabpanel')
- const archived=rows.filter(r=>earned[r.id]&&!r.topo.startsWith('tafel-')&&!sets.some(s=>s.id===r.topo))
+ const archived=rows.filter(r=>earned[r.id]&&!r.topo.startsWith('tafel-')&&!r.topo.startsWith('klok-')&&!sets.some(s=>s.id===r.topo))
  const extra=new Map(archived.map(r=>[r.topo,{id:r.topo,title:r.title}]))
- const groups=[[...sets,...extra.values()].sort(byTitle),[...tables.slice(1),tables[0]]]
+ const groups=[[...sets,...extra.values()].sort(byTitle),[...tables.slice(1),tables[0]],clockSets]
  function select(index){
   Array.from(tabs.children).forEach((button,i)=>{
    button.setAttribute('aria-selected',i===index)
@@ -295,7 +298,7 @@ function renderCards(earned,rows,initial=0,revoke){
    })
   }
  }
- ;['Topo','Tafels'].forEach((name,i)=>{
+ ;['Topo','Tafels','Klokkijken'].forEach((name,i)=>{
   const button=document.createElement('button')
   button.id='cardTab'+i
   button.setAttribute('role','tab')
@@ -305,7 +308,7 @@ function renderCards(earned,rows,initial=0,revoke){
   button.onkeydown=e=>{
    if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){
     e.preventDefault()
-    const next=e.key==='Home'?0:e.key==='End'?1:1-i
+    const next=e.key==='Home'?0:e.key==='End'?groups.length-1:(i+(e.key==='ArrowRight'?1:-1)+groups.length)%groups.length
     select(next)
     tabs.children[next].focus()
    }

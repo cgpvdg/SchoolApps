@@ -43,6 +43,41 @@ const assert=require('node:assert')
  assert.equal(await p.locator('.deck .muted').count(),6)
  await p.click('text=Mijn apps')
  await p.setViewportSize({width:320,height:760})
+ await p.click('text=Open Klokkijken')
+ await p.click('text=Digitaal →')
+ await p.click('text=Alle tijden')
+ await p.evaluate(async()=>{
+  const expect=(ok,label)=>{if(!ok)throw Error(label)}
+  expect(set.id==='klok-13','Keuze')
+  expect(matchesTime('Kwart over 10',615)&&matchesTime('10 voor half 12',680)&&matchesTime('9 uur',540),'Voorbeelden')
+  expect(matchesTime('half één',750)&&!matchesTime('half twaalf',750),'Uurgrens')
+  for(let t=60;t<780;t+=5)expect(matchesTime(spoken(t),t)&&matchesTime(digital(t),t),'Tijd '+t)
+  for(let c=0;c<8;c++)for(let l=0;l<3;l++)for(const short of [true,false]){
+   clockLevels(c)
+   document.querySelectorAll('.tile')[l].querySelector(short?'button':'.primary').click()
+   const count=short?6:l?12:8
+   expect(queue.length===count&&new Set(queue.map(q=>q.t)).size===count,'Aantal')
+   if(!l)expect(queue.every((q,i)=>Math.floor(q.t/60)===i+1),'Volgorde')
+   for(const q of queue){
+    if(l===2){
+     const f=document.querySelector('#play form')
+     f.elements[0].value=q.name
+     f.requestSubmit()
+    }else{
+     expect(new Set(answers).size===(l?5:3),'Keuzes')
+     expect(document.querySelectorAll('#play svg').length===(set.d?answers.length:0),'Analoge antwoorden')
+     document.querySelectorAll('.clockOptions button')[answers.indexOf(q.t)].click()
+    }
+    document.querySelector('#play button').click()
+   }
+   await Promise.resolve()
+   expect(right===count&&!!cards[set.id+l]===!short,'Klokbeloning')
+  }
+  collection()
+  document.querySelector('#cardTab2').click()
+  expect(document.querySelectorAll('.deck .card:not(.muted)').length===24,'Klokkaarten')
+ })
+ await p.click('text=Mijn apps')
  await p.click('text=Open Tafels')
  assert.equal(await p.locator('.numbers button').count(),12)
  await p.getByText('12',{exact:true}).click()

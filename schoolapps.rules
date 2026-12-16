@@ -14,7 +14,14 @@ service cloud.firestore {
    allow list: if admin();
    match /results/{key} {
     function validTitle(d) {
-     return d.topo.matches('^tafel-.*')
+     return d.topo.matches('^klok-[01][0-3]$')
+      ? d.title == {
+        'klok-00':'Analoog · Hele uren','klok-01':'Analoog · Halve uren',
+        'klok-02':'Analoog · Kwartieren','klok-03':'Analoog · Alle tijden',
+        'klok-10':'Digitaal · Hele uren','klok-11':'Digitaal · Halve uren',
+        'klok-12':'Digitaal · Kwartieren','klok-13':'Digitaal · Alle tijden'
+       }[d.topo]
+      : d.topo.matches('^tafel-.*')
       ? ((d.topo == 'tafel-0' && d.title == 'Alle tafels')
         || (d.title.matches('^Tafel van ([1-9]|1[0-2])$')
           && d.topo == 'tafel-' + d.title.split(' ')[2]))

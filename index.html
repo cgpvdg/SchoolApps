@@ -60,6 +60,21 @@ nav button{flex:none}
 .deck>div{position:relative}
 .deck .playCard{position:absolute;inset:0;height:100%;margin:0;padding:0;background:transparent;border:0;box-shadow:none}
 .deck .playCard:is(:hover,:focus-visible){outline:3px solid #008572;outline-offset:2px}
+
+.mathArt.clockArt{background:#a9e3da}
+.clockArt svg{height:88%}
+.clockButtons{display:grid;gap:12px;margin-top:18px}
+.clockGame,.clockType{text-align:center}
+.clockType b{margin-top:15px}
+.clockType .dial,.clockPrompt .dial{width:min(100%,260px,34vh)}
+.clockPrompt{margin:18px auto}
+.digital{display:inline-block;font:bold clamp(36px,9vw,76px) monospace;letter-spacing:.04em;padding:12px 18px;border-radius:20px;background:#163748;color:#91ffe0;border:6px solid #3b5969}
+.clockOptions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+.clockOptions button{font-size:clamp(17px,2vw,24px)}
+.clockOptions button:has(svg){width:min(175px,31%);padding:3px}
+.clockOptions svg{width:100%;display:block}
+.clockGame form{max-width:400px;margin:auto}
+@media(max-width:520px){.cardTabs button{padding:10px 4px;font-size:14px}.clockGame{padding:12px}.clockOptions{gap:6px}.clockOptions button:has(svg){width:31%}.clockOptions button{font-size:16px;padding:10px}}
 </style>
 <header><strong>📚 School<span>Apps</span></strong><div class="row"><button id="install" hidden>App installeren</button><nav></nav></div></header><main></main>
 <dialog id="instructions" aria-labelledby="install-title">
@@ -81,7 +96,7 @@ nav button{flex:none}
 <g id="flower"><path d="M0 0v55q-28-9-24-34L0 44Q6 21 24 19Q20 46 0 55" fill="#075a53" stroke="#075a53" stroke-width="5"/><path d="M-22-31L-8-20L0-36L9-20L22-31Q26 10 0 10T-22-31" fill="currentColor"/></g>
 <use href="#flower" x="48" y="458" color="tomato"/><use href="#flower" x="124" y="484" color="gold"/><use href="#flower" x="204" y="515" color="pink"/><use href="#flower" x="396" y="426" color="gold"/><use href="#flower" x="467" y="406" color="tomato"/>
 <path d="M292 157q10-5 18 8q5-13 18-14m-64-20q10-5 18 8q5-13 18-14" fill="none" stroke="#214457" stroke-width="5" stroke-linecap="round"/>
-</svg></div></template><script src="/node_modules/tesseract.js/dist/tesseract.min.js"></script><script src="cloud.js"></script><script src="app.js"></script></html>
+</svg></div></template><script src="/node_modules/tesseract.js/dist/tesseract.min.js"></script><script src="cloud.js"></script><script src="clocks.js"></script><script src="app.js"></script></html>
 
 
 
