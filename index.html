@@ -57,6 +57,9 @@ nav button{flex:none}
 .cardTabs{display:flex;gap:6px;border-bottom:3px solid #008572;margin:18px 0}
 .cardTabs button{flex:1;max-width:180px;border-radius:14px 14px 0 0;border-bottom:0;box-shadow:none}
 .cardTabs [aria-selected=true]{background:#008572;color:white;border-color:#008572}
+.deck>div{position:relative}
+.deck .playCard{position:absolute;inset:0;height:100%;margin:0;padding:0;background:transparent;border:0;box-shadow:none}
+.deck .playCard:is(:hover,:focus-visible){outline:3px solid #008572;outline-offset:2px}
 </style>
 <header><strong>📚 School<span>Apps</span></strong><div class="row"><button id="install" hidden>App installeren</button><nav></nav></div></header><main></main>
 <dialog id="instructions" aria-labelledby="install-title">

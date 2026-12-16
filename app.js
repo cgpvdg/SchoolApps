@@ -242,7 +242,7 @@ function deck(title){
  return section.lastElementChild
 }
 function collection(){
- main.innerHTML='<h1>Mijn Fat Cards</h1><p>Haal 100% om een kaart te verdienen.</p><div class="decks"></div>'
+ main.innerHTML='<h1>Mijn Fat Cards</h1><p>Tik op een kaart met een slotje om de ronde te starten. Haal 100% om de kaart te verdienen.</p><div class="decks"></div>'
  renderCards(cards,historyRows)
 }
 function renderCards(earned,rows,initial=0,revoke){
@@ -272,6 +272,17 @@ function renderCards(earned,rows,initial=0,revoke){
     if(!won&&extra.has(s.id))return
     const slot=document.createElement('div')
     slot.innerHTML=card(s,l,won)
+    if(!won&&!revoke&&!admin()){
+     const play=document.createElement('button')
+     play.className='playCard'
+     play.setAttribute('aria-label','Start '+s.title+' · '+levels[l])
+     play.onclick=()=>{
+      set=s
+      window.scrollTo(0,0)
+      start(l,false)
+     }
+     slot.append(play)
+    }
     if(won&&revoke){
      const button=document.createElement('button')
      button.textContent='Kaart verwijderen'
