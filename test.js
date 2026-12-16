@@ -5,9 +5,18 @@ const assert=require('node:assert')
  try{
  const p=await b.newPage()
  p.on('pageerror',console.error)
- p.on('response',r=>{if(r.status()>=400)console.log(r.url())})
+ // Houd automatische tests volledig gescheiden van echte kinderprofielen.
+ await p.route('**/cloud.js',r=>r.fulfill({contentType:'text/javascript',body:`
+ window.cloud={
+  enter:async name=>({id:'test',name,role:name==='Testbeheer'?'admin':'child'}),
+  leave:async()=>{},
+  sets:async()=>[example,nl],results:async()=>[],
+  add:async s=>s,
+  record:async(uid,s,l,score)=>({score,card:score===100,fresh:true})
+ }`}))
  await p.goto('http://127.0.0.1:3191')
- await p.fill('input:first-of-type >> nth=0','Melle')
+ await p.waitForFunction(()=>nl.map&&example.map)
+ await p.fill('input:first-of-type >> nth=0','Testkind')
  await p.fill('[type=password]','0000')
  await p.click('form button')
  await p.click('text=Open Topo')
@@ -17,7 +26,7 @@ const assert=require('node:assert')
  await p.locator('text=Oefenen').first().click()
  for(let l=0;l<3;l++){
  for(const short of [true,false]){
- const before=await p.evaluate(()=>localStorage.topoScores)
+ const before=await p.evaluate(()=>JSON.stringify([scores,cards]))
  await p.locator('.tile').nth(l).getByRole('button',{name:short?/Oefenen/:/Volledige ronde/}).click()
  const count=short?6:24
  assert.equal(await p.evaluate(()=>new Set(queue).size),count)
@@ -33,7 +42,7 @@ const assert=require('node:assert')
  assert(await p.locator('h1').innerText()==='100% goed!')
  if(short){
  assert.equal(await p.locator('.card').count(),0)
- assert.equal(await p.evaluate(()=>localStorage.topoScores),before)
+ assert.equal(await p.evaluate(()=>JSON.stringify([scores,cards])),before)
  await p.click('text=Opnieuw')
  assert.equal(await p.evaluate(()=>queue.length),6)
  }else assert.equal(await p.locator('.card:not(.muted)').count(),1)
@@ -41,6 +50,12 @@ const assert=require('node:assert')
  }
  }
  await p.click('text=Mijn topo')
+ assert.equal(await p.locator('text=Nieuwe topo').count(),0)
+ await p.click('text=Uitloggen')
+ await p.fill('main input[autocomplete=username]','Testbeheer')
+ await p.fill('[type=password]','0000')
+ await p.click('main form button')
+ await p.click('text=Open Topo')
  await p.click('text=Nieuwe topo')
  if(process.argv[2]){
  await p.locator('input[type=file]').first().setInputFiles(process.argv[2])

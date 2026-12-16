@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function role() {
+   return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+  }
+  function admin() { return request.auth != null && role() == 'admin'; }
+  match /topos/{id} {
+   allow read: if request.auth != null && role() in ['admin','child'];
+   allow create, delete: if admin();
+  }
+  match /users/{uid} {
+   allow get: if admin() || (request.auth != null && request.auth.uid == uid);
+   allow list: if admin();
+   match /results/{key} {
+    function valid() {
+     let d=request.resource.data;
+     return request.auth.uid == uid && role() == 'child'
+      && d.keys().hasOnly(['topo','level','score','card','title'])
+      && d.level in ['0','1','2'] && d.topo.matches('^[a-zA-Z0-9-]{1,60}$')
+      && key == d.topo+d.level && d.score is int && d.score >= 0 && d.score <= 100
+      && d.card is bool && d.card == (d.score == 100)
+      && d.title == get(/databases/$(database)/documents/topos/$(d.topo)).data.title;
+    }
+    allow read: if admin() || (request.auth != null && request.auth.uid == uid && role() == 'child');
+    allow create: if valid();
+    allow update: if (admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['card']) && request.resource.data.card == false)
+      || (valid() && request.resource.data.score >= resource.data.score);
+   }
+  }
+ }
+}

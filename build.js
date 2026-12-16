@@ -18,3 +18,5 @@ for(const file of [
  'tesseract.js-core/LICENSE','@tesseract.js-data/nld/4.0.0_best_int/nld.traineddata.gz',
  ...fs.readdirSync('node_modules/tesseract.js-core').filter(f=>f.endsWith('.wasm.js')).map(f=>'tesseract.js-core/'+f)
 ])copy('node_modules/'+file,'vendor/'+file)
+
+require('esbuild').buildSync({entryPoints:['cloud.js'],bundle:true,globalName:'cloud',minify:true,outfile:'dist/cloud.js'})

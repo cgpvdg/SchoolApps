@@ -4,11 +4,97 @@ const levels=['Starter','Ontdekker','Meester'], provinces='Drenthe|Flevoland|Fri
 const names='Zwolle|Giethoorn|Ommen|Hardenberg|Raalte|Enschede|Slagharen|Steenwijk|Haaksbergen|Nijverdal|Goor|Hengelo|Oldenzaal|Deventer|Rijssen|Staphorst|Kampen|Almelo|Twente|Salland|Sallandse Heuvelrug|Vecht|Twentekanaal|IJssel'.split('|')
 const coords=[[208,434],[96,439],[198,331],[175,266],[273,376],[358,186],[145,292],[64,426],[388,235],[285,314],[348,281],[332,216],[313,172],[339,408],[311,302],[141,396],[185,492],[287,258],[296,228],[231,377],[293,339],[202,362],[362,299],[256,421]]
 const example={id:'ov',title:'Overijssel',province:'Overijssel',items:names.map((name,i)=>({name,code:String(i<18?i+1:['a','b','c','I','II','III'][i-18]),x:(563-coords[i][1])/474,y:(coords[i][0]-27)/388}))}
-const sets=[example], scores=JSON.parse(localStorage.topoScores||'{}')
-let db,set=example
-const req=indexedDB.open('school',1)
-req.onupgradeneeded=()=>req.result.createObjectStore('sets',{keyPath:'id'})
-req.onsuccess=()=>{db=req.result;let r=db.transaction('sets').objectStore('sets').getAll();r.onsuccess=()=>sets.push(...r.result)}
+let sets=[],set=example,user,scores={},cards={},historyRows=[]
+const admin=()=>user?.role==='admin'
+function resetState(){
+ user=null;sets=[];scores={};cards={};historyRows=[];set=example
+}
+function errorMessage(e){
+ console.warn(e.code||e.message)
+ return e.code==='auth/too-many-requests'?'Te veel pogingen. Probeer het later opnieuw.':
+ e.message==='login'||['auth/invalid-credential','auth/wrong-password','auth/user-not-found'].includes(e.code)?'Controleer je naam en pincode.':
+ 'Verbinden met SchoolApps is mislukt. Controleer je internet en probeer opnieuw.'
+}
+async function enter(e){
+ e.preventDefault()
+ const [n,p,b]=e.target.elements
+ b.disabled=true;$('#error').textContent='Even laden…'
+ try{
+  user=await cloud.enter(n.value,p.value)
+  const [all,rows]=await Promise.all([cloud.sets(),admin()?[]:cloud.results(user.id)])
+  sets=all.sort((a,b)=>a.created-b.created)
+  historyRows=rows
+  for(const row of rows){scores[row.id]=row.score;cards[row.id]=row.card}
+  home()
+ }catch(err){
+  resetState();await cloud.leave()
+  $('#error').textContent=errorMessage(err);b.disabled=false
+ }
+}
+async function logout(){
+ resetState();draft=null;pages=[];queue=[];answers=[];miss=[]
+ await cloud.leave();login()
+}
+function menu(){
+ nav.innerHTML=btn('Mijn apps','home()')+(admin()?btn('Kinderen','childrenView()','gold'):btn('🃏 Fat Cards · '+Object.values(cards).filter(Boolean).length,'collection()','gold'))+btn('Uitloggen','logout()')
+}
+async function childrenView(){
+ if(!admin())return
+ try{
+  const children=await cloud.children()
+  if(!admin())return
+  main.innerHTML='<h1>Kinderen</h1><p>Kies een kind om scores en Fat Cards te bekijken.</p><div class="row"></div>'
+  for(const child of children){
+   const b=document.createElement('button')
+   b.textContent=child.name+' →'
+   b.onclick=()=>inspectChild(child)
+   $('main .row').append(b)
+  }
+ }catch(e){alert(errorMessage(e))}
+}
+async function inspectChild(child){
+ if(!admin())return
+ try{
+  const rows=await cloud.results(child.id)
+  if(!admin())return
+  main.innerHTML=btn('← Kinderen','childrenView()')+'<section class="panel"><h1>'+esc(child.name)+'</h1><h2>Topo · beste scores</h2>'+
+   (rows.map(r=>'<p>'+esc(r.title)+' · '+levels[r.level]+' · <b>'+r.score+'%</b></p>').join('')||'<p>Nog geen volledige rondes gespeeld.</p>')+
+   '<h2>Fat Cards · '+rows.filter(r=>r.card).length+'</h2><div class="row"></div></section>'
+  for(const r of rows.filter(r=>r.card)){
+   const div=document.createElement('div')
+   div.innerHTML=card({id:r.topo,title:r.title},Number(r.level),true)
+   const b=document.createElement('button')
+   b.textContent='Kaart verwijderen'
+   b.onclick=async()=>{
+    if(!admin()||!confirm('Fat Card voor '+r.title+' · '+levels[r.level]+' verwijderen? De score blijft bewaard.'))return
+    try{await cloud.revoke(child.id,r.id);await inspectChild(child)}catch(e){alert(errorMessage(e))}
+   }
+   div.append(b);$('main .row').append(div)
+  }
+ }catch(e){alert(errorMessage(e))}
+}
+async function removeTopo(i){
+ const s=sets[i]
+ if(!admin()||!confirm('Topo '+s.title+' verwijderen voor iedereen? Behaalde scores en kaarten blijven bewaard.'))return
+ try{
+  await cloud.remove(s.id)
+  if(admin()){sets=sets.filter(t=>t.id!==s.id);library()}
+ }catch(e){alert(errorMessage(e))}
+}
+async function save(){
+ if(!admin())return
+ const current=user
+ main.innerHTML='<h2>Topo opslaan…</h2>'
+ try{
+  const saved=await cloud.add(draft)
+  if(user!==current)return
+  sets.push(saved);pages=[];library()
+ }catch(e){
+  if(current!==user)return
+  main.innerHTML='<p>Opslaan mislukt. Controleer de verbinding en de grootte van de kaart.</p>'+btn('Opnieuw','save()')+btn('Terug','library()')
+ }
+}
+
 function crop(src){
  const c=document.createElement('canvas');c.width=1422;c.height=1164
  const ctx=c.getContext('2d');ctx.translate(c.width,0);ctx.rotate(Math.PI/2)
@@ -21,15 +107,14 @@ const hero=html=>'<div class="panel split hero">'+$('#land').innerHTML+html+'</d
 function login(){
  nav.innerHTML=''
  main.innerHTML=hero('<form><span class="tag">Mijn SchoolApps</span><h1>Welkom terug!</h1><p>Log in om verder te leren.</p><label>Naam<input required autocomplete="username" placeholder="Naam"></label><label>Pincode<input required type="password" maxlength="4" inputmode="numeric" placeholder="••••" autocomplete="current-password"></label><p id="error"></p><button class="primary" style="width:100%">Inloggen →</button></form>')
- $('form').onsubmit=e=>{e.preventDefault();let [n,p]=e.target.elements;if(n.value.trim().toLowerCase()==='melle'&&p.value==='0000')home();else $('#error').textContent='Controleer je naam en pincode.'}
+ $('form').onsubmit=enter
 }
 login()
-function menu(){nav.innerHTML=btn('Mijn apps','home()')+btn('🃏 Fat Cards · '+Object.values(scores).filter(x=>x===100).length,'collection()','gold')+btn('Uitloggen','login()')}
 function home(){
- menu();main.innerHTML='<h1>Hoi Melle! 👋</h1><p>Wat wil je vandaag oefenen?</p>'+hero('<div style="padding:10%"><span class="tag">Aardrijkskunde</span><h1>Topo</h1><p>Reis door Nederland en verzamel Fat Cards.</p>'+btn('Open Topo →','library()','primary')+'</div>')
+ menu();main.innerHTML='<h1>Hoi '+esc(user.name)+'! 👋</h1><p>' + (admin()?'Administrator · Beheer topo’s en bekijk de kinderen.':'Wat wil je vandaag oefenen?')+'</p>'+hero('<div style="padding:10%"><span class="tag">Aardrijkskunde</span><h1>Topo</h1><p>Reis door Nederland en verzamel Fat Cards.</p>'+btn('Open Topo →','library()','primary')+'</div>')
 }
 function library(){
- menu();main.innerHTML='<div class="row" style="justify-content:space-between"><h1>Mijn topo’s</h1>'+btn('＋ Nieuwe topo','upload()','primary')+'</div>'+sets.map((s,i)=>'<div class="panel row"><img width="145" style="border-radius:16px" src="'+(s.map||'')+'"><div style="flex:1"><h2>'+esc(s.title)+'</h2>Nederland · '+s.province+' · '+s.items.length+' kaartpunten</div>'+btn('Oefenen →','choose('+i+')','gold')+'</div>').join('')
+ menu();main.innerHTML='<div class="row" style="justify-content:space-between"><h1>Mijn topo’s</h1>'+ (admin()?btn('＋ Nieuwe topo','upload()','primary'):'')+'</div>'+sets.map((s,i)=>'<div class="panel row"><img width="145" style="border-radius:16px" src="'+(s.map||'')+'"><div style="flex:1"><h2>'+esc(s.title)+'</h2>Nederland · '+s.province+' · '+s.items.length+' kaartpunten</div>'+btn('Oefenen →','choose('+i+')','gold')+(admin()?btn('Verwijderen','removeTopo('+i+')'):'')+'</div>').join('')
 }
 function choose(i){
  set=sets[i];main.innerHTML=btn('← Mijn topo’s','library()')+'<h1 style="margin-top:24px">'+esc(set.title)+'</h1><p>Oefen met een kwart van de vragen zonder Fat Card. Haal 100% in de volledige ronde om een Fat Card te winnen!</p><div class="row">'+levels.map((l,j)=>'<article class="tile"><i>'+['🌱','🧭','🏆'][j]+'</i><b>'+l+'</b><p>'+['Kies de juiste naam','Sleep naar de kaart','Typ de naam zelf'][j]+'</p>Beste score · '+(scores[set.id+j]??'–')+'%<div style="display:grid;gap:12px;margin-top:18px">'+btn('Oefenen','start('+j+',true)')+btn('Volledige ronde','start('+j+')','primary')+'</div></article>').join('')+'</div>'+btn('Bekijk de antwoorden','study()')
@@ -103,20 +188,31 @@ function check(value){
  $('#play').innerHTML='<aside>'+(ok?'⭐ Goed zo!':'Bijna! Onthoud deze.')+'<h2>'+esc(p.code+' = '+p.name)+'</h2></aside>'+btn(index===queue.length?'Bekijk score':'Volgende →','question()','primary')
  $('#play button').focus()
 }
-function card(s,l){
- const won=scores[s.id+l]===100
- return '<div class="card '+(won?'':'muted')+'">✦ FAT CARD ✦<i>'+(won?['🦊','🐲','🦅','🐯','🦉','🐳'][((sets.indexOf(s)*3)+l)%6]:'🔒')+'</i><b>'+esc(s.title)+'</b>'+levels[l]+'<br>'+'★'.repeat(l+1)+'</div>'
+function card(s,l,won=cards[s.id+l]){
+ return '<div class="card '+(won?'':'muted')+'">✦ FAT CARD ✦<i>'+(won?['🦊','🐲','🦅','🐯','🦉','🐳'][((s.id==='ov'?0:s.id==='nl'?3:s.id.charCodeAt(0))+l)%6]:'🔒')+'</i><b>'+esc(s.title)+'</b>'+levels[l]+'<br>'+'★'.repeat(l+1)+'</div>'
 }
-function collection(){main.innerHTML='<h1>Mijn Fat Cards</h1><p>Haal 100% om een kaart te verdienen.</p><div class="row">'+sets.map(s=>levels.map((_,l)=>card(s,l)).join('')).join('')+'</div>'}
-function finish(){
- let score=Math.floor(100*right/queue.length),key=set.id+level,fresh=!practice&&score===100&&scores[key]!==100
- if(!practice){
- scores[key]=Math.max(scores[key]||0,score);localStorage.topoScores=JSON.stringify(scores);menu()
+function collection(){main.innerHTML='<h1>Mijn Fat Cards</h1><p>Haal 100% om een kaart te verdienen.</p><div class="row">'+sets.map(s=>levels.map((_,l)=>card(s,l)).join('')).join('')+historyRows.filter(r=>cards[r.id]&&!sets.some(s=>s.id===r.topo)).map(r=>card({id:r.topo,title:r.title},Number(r.level),true)).join('')+'</div>'}
+async function finish(){
+ const score=Math.floor(100*right/queue.length),key=set.id+level
+ let fresh=false
+ if(!practice&&!admin()){
+  const current=user
+  main.innerHTML='<p>Score opslaan…</p>'
+  const screen=main.firstChild
+  try{
+   const result=await cloud.record(user.id,set,level,score)
+   if(current!==user)return
+   scores[key]=result.score;cards[key]=result.card;fresh=result.fresh;menu()
+   if(!screen.isConnected)return
+  }catch(e){
+   if(screen.isConnected)main.innerHTML='<p>Score niet opgeslagen. Controleer je internetverbinding.</p>'+btn('Opnieuw opslaan','finish()')
+   return
+  }
  }
- main.innerHTML='<section class="panel row"><div style="flex:1"><h1>'+score+'% goed!</h1><p>'+right+' van '+queue.length+' goed. '+(practice?'Oefenronde zonder Fat Card.':fresh?'Je hebt een nieuwe Fat Card!':miss.length?'Oefen deze nog eens.':'Alles goed!')+'</p>'+miss.map(p=>esc(p.code+' = '+p.name)).join('<br>')+'<div class="row" style="margin-top:20px">'+back()+btn('Opnieuw','start(level,practice)','primary')+'</div></div>'+(practice?'':card(set,level))+'</section>'
+ main.innerHTML='<section class="panel row"><div style="flex:1"><h1>'+score+'% goed!</h1><p>'+right+' van '+queue.length+' goed. '+(admin()?'Voorbeeld als administrator.':practice?'Oefenronde zonder Fat Card.':fresh?'Je hebt een nieuwe Fat Card!':miss.length?'Oefen deze nog eens.':'Alles goed!')+'</p>'+miss.map(p=>esc(p.code+' = '+p.name)).join('<br>')+'<div class="row" style="margin-top:20px">'+back()+btn('Opnieuw','start(level,practice)','primary')+'</div></div>'+(practice||admin()?'':card(set,level))+'</section>'
 }
 const nl={id:'nl',title:'De 12 provincies',province:'Alle provincies',items:[]}
-sets.push(nl)
+
 fetch('nl.svg').then(r=>r.text()).then(xml=>{
  const svg=new DOMParser().parseFromString(xml,'image/svg+xml').documentElement
  svg.setAttribute('style','background:#ace2f4;stroke:white;stroke-width:2')
@@ -149,6 +245,7 @@ fetch('nl.svg').then(r=>r.text()).then(xml=>{
 })
 let pages, draft
 function upload(){
+ if(!admin())return
  pages=[]
  main.innerHTML=btn('← Mijn topo’s','library()')+'<h1 style="margin-top:20px">Nieuwe topo</h1><section class="panel split"><div><label>Land<select><option>Nederland</option></select></label><label>Provincie<select id="province">'+provinces.map(p=>'<option>'+p+'</option>').join('')+'</select></label><label>Titel<input id="title" maxlength="60" placeholder="Bijvoorbeeld toets 1"></label><p>Voeg je kaart en antwoordenblad toe.</p><div class="row"><label class="btn">＋ Bestanden<input hidden multiple type="file" accept="image/*,.pdf,.txt"></label><label class="btn">📷 Foto maken<input hidden type="file" accept="image/*" capture="environment"></label></div><aside id="status">PDF, foto of tekstbestand</aside><div id="pages"></div></div><div><label>Antwoorden · één per regel<textarea placeholder="1 = Zwolle&#10;2 = Giethoorn&#10;a = Twente&#10;I = Vecht"></textarea></label><p>Controleer de codes en namen. Gebruik een kaart met nummers, zonder antwoorden.</p>'+btn('Kaartpunten instellen →','prepare()','primary')+'</div></section>'
  document.querySelectorAll('[type=file]').forEach(input=>input.onchange=()=>readFiles(input))
@@ -237,11 +334,3 @@ function locate(i){
  draft.items.slice(0,i).forEach(item=>m.insertAdjacentHTML('beforeend',marker(item)))
  if(p)m.onclick=e=>{Object.assign(p,point(e,m));locate(i+1)}
 }
-function save(){
- const tx=db.transaction('sets','readwrite')
- tx.objectStore('sets').put(draft)
- tx.oncomplete=()=>{sets.push(draft);pages=[];if(main.querySelector('#pages,.map'))library()}
- tx.onabort=()=>alert('Opslaan mislukt. Controleer de beschikbare opslagruimte.')
-}
-
-
