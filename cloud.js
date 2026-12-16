@@ -1,9 +1,9 @@
 import {initializeApp} from 'firebase/app'
-import {initializeAuth,inMemoryPersistence,signInWithEmailAndPassword,signOut} from 'firebase/auth'
+import {initializeAuth,browserLocalPersistence,signInWithEmailAndPassword,signOut} from 'firebase/auth'
 import {getFirestore,doc,collection,getDoc,getDocs,setDoc,deleteDoc,updateDoc,runTransaction} from 'firebase/firestore'
 import config from './web-config.json'
 const firebase=initializeApp(config)
-const auth=initializeAuth(firebase,{persistence:inMemoryPersistence})
+const auth=initializeAuth(firebase,{persistence:browserLocalPersistence})
 const db=getFirestore(firebase,'schoolapps')
 const list=async path=>(await getDocs(collection(db,path))).docs.map(d=>({...d.data(),id:d.id}))
 export async function enter(name,pin){
@@ -12,10 +12,18 @@ export async function enter(name,pin){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('schoolapps:'+name+':'+pin))
  const password=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
  const {user}=await signInWithEmailAndPassword(auth,name+'@schoolapps.invalid',password)
- const profile=(await getDoc(doc(db,'users',user.uid))).data()
- if(!profile)throw Error('login')
- return {...profile,id:user.uid}
+ return profile(user)
 }
+async function profile(user){
+ const data=(await getDoc(doc(db,'users',user.uid))).data()
+ if(!data)throw Error('login')
+ return {...data,id:user.uid}
+}
+export async function restore(){
+ await auth.authStateReady()
+ return auth.currentUser?profile(auth.currentUser):null
+}
+export const watchSession=fn=>auth.onAuthStateChanged(u=>fn(u?.uid))
 export const leave=()=>signOut(auth)
 export const children=async()=> (await list('users')).filter(u=>u.role==='child')
 export const sets=()=>list('topos')

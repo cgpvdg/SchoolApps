@@ -8,6 +8,7 @@ const assert=require('node:assert')
  // Houd automatische tests volledig gescheiden van echte kinderprofielen.
  await p.route('**/cloud.js',r=>r.fulfill({contentType:'text/javascript',body:`
  window.cloud={
+  restore:async()=>null,watchSession:()=>{},
   enter:async name=>({id:'test',name,role:name==='Testbeheer'?'admin':'child'}),
   leave:async()=>{},
   sets:async()=>[example,nl],results:async()=>[],

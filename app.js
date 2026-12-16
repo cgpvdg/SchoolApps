@@ -22,15 +22,30 @@ async function enter(e){
  const [n,p,b]=e.target.elements
  b.disabled=true;$('#error').textContent='Even laden…'
  try{
-  user=await cloud.enter(n.value,p.value)
-  const [all,rows]=await Promise.all([cloud.sets(),admin()?[]:cloud.results(user.id)])
-  sets=all.sort(byTitle)
-  historyRows=rows
-  for(const row of rows){scores[row.id]=row.score;cards[row.id]=row.card}
-  home()
+  await loadProfile(await cloud.enter(n.value,p.value))
  }catch(err){
   resetState();await cloud.leave()
   $('#error').textContent=errorMessage(err);b.disabled=false
+ }
+}
+async function loadProfile(profile){
+ const [all,rows]=await Promise.all([cloud.sets(),profile.role==='admin'?[]:cloud.results(profile.id)])
+ resetState()
+ user=profile
+ sets=all.sort(byTitle)
+ historyRows=rows
+ for(const row of rows){scores[row.id]=row.score;cards[row.id]=row.card}
+ home()
+}
+async function resume(){
+ main.innerHTML='<p>SchoolApps laden…</p>'
+ try{
+  const profile=await cloud.restore()
+  if(profile)await loadProfile(profile)
+  else login()
+ }catch(e){
+  if(e.message==='login'||e.code==='permission-denied')return logout()
+  main.innerHTML='<p>'+errorMessage(e)+'</p>'+btn('Opnieuw','resume()')+btn('Uitloggen','logout()')
  }
 }
 async function logout(){
@@ -104,7 +119,8 @@ function login(){
  main.innerHTML=hero('<form><span class="tag">Mijn SchoolApps</span><h1>Welkom terug!</h1><p>Log in om verder te leren.</p><label>Naam<input required autocomplete="username" placeholder="Naam"></label><label>Pincode<input required type="password" maxlength="4" inputmode="numeric" placeholder="••••" autocomplete="current-password"></label><p id="error"></p><button class="primary" style="width:100%">Inloggen →</button></form>')
  $('form').onsubmit=enter
 }
-login()
+cloud.watchSession(uid=>{if(user&&user.id!==uid)location.reload()})
+resume()
 function home(){
  menu();main.innerHTML='<h1>Hoi '+esc(user.name)+'! 👋</h1><p>' + (admin()?'Administrator · Beheer topo’s en bekijk de kinderen.':'Wat wil je vandaag oefenen?')+'</p><div class="apps">'+
  '<article class="panel"><div class="landscape">'+$('#land').innerHTML+'</div><span class="tag">Aardrijkskunde</span><h2>Topo</h2><p>Ontdek Nederland en de wereld op de kaart.</p>'+btn('Open Topo →','library(0)','primary')+'</article>'+
