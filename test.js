@@ -141,10 +141,76 @@ const assert=require('node:assert')
    value=>acceptsSpelling(value,'IJssel',example.items))),[true,true,true,false,false])
  assert.deepStrictEqual(await p.locator('main h2').allTextContents(),['De 12 provincies','Overijssel'])
  await p.locator('.panel').filter({hasText:'Overijssel'}).getByText('Oefenen →').click()
+ for(const [width,columns] of [[768,2],[1280,4]]){
+  await p.setViewportSize({width,height:800})
+  assert.equal(await p.locator('.topoLevels').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),columns)
+ }
+ await p.click('.spaceStart')
+ await p.waitForSelector('.targetPin')
+ await p.setViewportSize({width:768,height:1024})
+ await p.waitForFunction(()=>document.querySelector('.hint').textContent.startsWith('Tik op'))
+ const target=()=>p.evaluate(()=>set.items.findIndex(item=>document.querySelector('.hint').textContent==='Tik op de code van '+item.name))
+ const first=await target()
+ assert.equal(await p.locator('.targetPin').count(),24)
+ await p.mouse.move(100,300)
+ assert.match(await p.locator('.turret i').evaluate(el=>el.style.transform),/rotate\(-/)
+ await p.mouse.move(600,300)
+ assert.match(await p.locator('.turret i').evaluate(el=>el.style.transform),/rotate\(\d/)
+ await p.locator('.targetPin').nth(first).click()
+ assert.equal(await p.innerText('.hud strong'),'100')
+ await p.waitForFunction(()=>document.querySelector('.hint').textContent.startsWith('Tik op'))
+ await p.locator('.targetPin').nth(first).click()
+ assert.equal(await p.innerText('.hud span'),'Combo 1×')
+ await p.click('.exitSpace')
+ // Speel twee korte rondes met een gesimuleerde animatieklok.
+ await p.evaluate(async()=>{
+  const original=requestAnimationFrame, originalSet=set, record=cloud.record
+  let next, now=performance.now()
+  window.requestAnimationFrame=callback=>{next=callback}
+  function advance(count){
+   for(let i=0;i<count&&next;i++){
+    const callback=next
+    next=null
+    callback(now+=101)
+   }
+  }
+  try{
+   set={...originalSet,id:'test-space',items:originalSet.items.slice(0,3)}
+   cloud.record=async()=>{throw Error('offline')}
+   await startAsteroids()
+   for(let i=0;i<25;i++){
+    advance(9)
+    const target=set.items.findIndex(item=>$('.hint').textContent==='Tik op de code van '+item.name)
+    document.querySelectorAll('.targetPin')[target].click()
+   }
+   if($('.spaceEnd'))throw Error('Spel te vroeg gestopt')
+   advance(680)
+   await Promise.resolve()
+   if(scores['test-spacespace']!==undefined)throw Error('Niet opgeslagen')
+   cloud.record=async(uid,topo,mode,score)=>{
+    if(uid!==user.id||topo.id!==set.id||mode!=='space'||score!==11500)throw Error('Highscore')
+    return {score}
+   }
+   $('.spaceEnd p button').click()
+   await Promise.resolve()
+   if(scores['test-spacespace']!==11500)throw Error('Highscore')
+   $('.spaceEnd button').click()
+   await $('.map img').decode()
+   advance(680)
+   await Promise.resolve()
+   if($('.spaceEnd h2').textContent!=='Game Over'||scores['test-spacespace']!==11500)throw Error('Inslagen')
+  }finally{
+   cloud.record=record
+   window.requestAnimationFrame=original
+   delete scores['test-spacespace']
+   choose(sets.indexOf(originalSet))
+  }
+ })
+ await p.setViewportSize({width:1280,height:800})
  for(let l=0;l<3;l++){
  for(const short of [true,false]){
  const before=await p.evaluate(()=>JSON.stringify([scores,cards]))
- await p.locator('.tile').nth(l).getByRole('button',{name:short?/Oefenen/:/Volledige ronde/}).click()
+ await p.locator('.tile').nth(l+1).getByRole('button',{name:short?/Oefenen/:/Volledige ronde/}).click()
  const count=short?6:24
  assert.equal(await p.evaluate(()=>new Set(queue).size),count)
  for(let i=0;i<count;i++){

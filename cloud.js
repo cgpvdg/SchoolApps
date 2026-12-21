@@ -34,8 +34,8 @@ export async function record(uid,s,l,score){
  const ref=doc(db,'users',uid,'results',s.id+l)
  return runTransaction(db,async tx=>{
   const old=(await tx.get(ref)).data()
-  if(old && old.score>=score && (score!==100||old.card))return {...old,fresh:false}
-  const result={topo:s.id,title:s.title,level:String(l),score,card:score===100}
+  if(old && old.score>=score && (l==='space'||score!==100||old.card))return {...old,fresh:false}
+  const result=l==='space'?{score}:{topo:s.id,title:s.title,level:String(l),score,card:score===100}
   tx.set(ref,result)
   return {...result,fresh:result.card}
  })

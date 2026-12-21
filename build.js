@@ -5,7 +5,7 @@ function copy(src,dest=src){
  fs.mkdirSync(path.dirname(target),{recursive:true})
  fs.copyFileSync(src,target)
 }
-for(const file of ['nl.svg','overijssel.png','manifest.webmanifest','install.js','icon-180.png','icon-192.png','icon-512.png'])copy(file)
+for(const file of ['asteroids.js','asteroids.css','nl.svg','overijssel.png','manifest.webmanifest','install.js','icon-180.png','icon-192.png','icon-512.png'])copy(file)
 for(const file of ['index.html','app.js','clocks.js']){
  const content=fs.readFileSync(file,'utf8')
   .replaceAll("location.origin+'/node_modules/", "new URL('.',document.baseURI).href+'vendor/")

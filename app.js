@@ -75,7 +75,7 @@ async function inspectChild(child,tab=0){
   const rows=await cloud.results(child.id)
   if(!admin())return
   main.innerHTML=btn('← Kinderen','childrenView()')+'<section class="panel"><h1>'+esc(child.name)+'</h1><h2>Beste scores</h2>'+
-   (rows.map(r=>'<p>'+esc(r.title)+' · '+levels[r.level]+' · <b>'+r.score+'%</b></p>').join('')||'<p>Nog geen volledige rondes gespeeld.</p>')+
+   (rows.map(r=>'<p>'+esc(r.id.endsWith('space')?sets.find(s=>s.id===r.id.slice(0,-5))?.title??'Topo':r.title)+' · '+(r.id.endsWith('space')?'Asteroïden Verdediging':levels[r.level])+' · <b>'+r.score+(r.id.endsWith('space')?' punten':'%')+'</b></p>').join('')||'<p>Nog geen volledige rondes gespeeld.</p>')+
    '<h2>Fat Cards · '+rows.filter(r=>r.card).length+'</h2><div class="decks"></div></section>'
   renderCards(Object.fromEntries(rows.map(r=>[r.id,r.card])),rows,tab,async(s,l,selected)=>{
    if(!admin()||!confirm('Fat Card voor '+s.title+' · '+levels[l]+' verwijderen? De score blijft bewaard.'))return
@@ -214,7 +214,7 @@ function library(selected=activeCountry){
  select(selected)
 }
 function choose(i){
- set=sets[i];activeCountry=countryIndex(set);main.innerHTML=btn('← Mijn topo’s','library()')+'<h1 style="margin-top:24px">'+esc(set.title)+'</h1><p>Oefen met een kwart van de vragen zonder Fat Card. Haal 100% in de volledige ronde om een Fat Card te winnen!</p><div class="row">'+levels.map((l,j)=>'<article class="tile"><i>'+['🌱','🧭','🏆'][j]+'</i><b>'+l+'</b><p>'+['Kies de juiste naam','Sleep naar de kaart','Typ de naam zelf'][j]+'</p>Beste score · '+(scores[set.id+j]??'–')+'%<div style="display:grid;gap:12px;margin-top:18px">'+btn('Oefenen','start('+j+',true)')+btn('Volledige ronde','start('+j+')','primary')+'</div></article>').join('')+'</div>'+btn('Bekijk de antwoorden','study()')
+ set=sets[i];activeCountry=countryIndex(set);main.innerHTML=btn('← Mijn topo’s','library()')+'<h1 style="margin-top:24px">'+esc(set.title)+'</h1><p>Oefen met een kwart van de vragen zonder Fat Card. Haal 100% in de volledige ronde om een Fat Card te winnen!</p><div class="row topoLevels">'+asteroidMenu(set)+levels.map((l,j)=>'<article class="tile"><i>'+['🌱','🧭','🏆'][j]+'</i><b>'+l+'</b><p>'+['Kies de juiste naam','Sleep naar de kaart','Typ de naam zelf'][j]+'</p>Beste score · '+(scores[set.id+j]??'–')+'%<div style="display:grid;gap:12px;margin-top:18px">'+btn('Oefenen','start('+j+',true)')+btn('Volledige ronde','start('+j+')','primary')+'</div></article>').join('')+'</div>'+btn('Bekijk de antwoorden','study()')
 }
 const back=()=>btn('← Niveaus',clockMode()?'clockLevels(clockSets.indexOf(set))':mathMode()?'tableLevels(set.number)':'choose(sets.indexOf(set))')
 function chart(s,item){return '<div class="map"><img draggable="false" alt="Oefenkaart" src="'+(s.map||'')+'">'+(item?marker(item):'')+'</div>'}
