@@ -1,3 +1,7 @@
+function asteroidSeconds(hits){
+ return Math.max(1,20-Math.floor(hits/20))
+}
+
 function asteroidMenu(s){
  return `<article class="tile"><i>☄️</i><b>Asteroïden Verdediging</b>
   <p>Tik op de juiste plek om de kaart te verdedigen.</p>
@@ -214,12 +218,12 @@ async function startAsteroids(){
    if(!pending.length&&!active.length)pending.push(...shuffle(topo.items))
    if(delay<=0&&pending.length&&active.length<Math.min(3,rank())){
     const item=pending.pop()
-    active.push({item,pin:pins.find(p=>p.item===item),start:.16+Math.random()*.68,t:0})
+    active.push({item,pin:pins.find(p=>p.item===item),start:.16+Math.random()*.68,t:0,seconds:asteroidSeconds(hits)})
     delay=3
     hud()
    }
    for(const rock of [...active]){
-    rock.t+=dt/(22-2*rank())
+    rock.t+=dt/rock.seconds
     if(rock.t>=1){
      rock.t=1;active.splice(active.indexOf(rock),1)
      effects.push({rock,age:0});lives--;combo=1;hud()

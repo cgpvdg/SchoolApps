@@ -145,6 +145,7 @@ const assert=require('node:assert')
   await p.setViewportSize({width,height:800})
   assert.equal(await p.locator('.topoLevels').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),columns)
  }
+ assert.deepStrictEqual(await p.evaluate(()=>[0,19,20,39,40,60,400].map(asteroidSeconds)),[20,20,19,19,18,17,1])
  await p.click('.spaceStart')
  await p.waitForSelector('.targetPin')
  await p.setViewportSize({width:768,height:1024})
