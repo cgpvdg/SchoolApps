@@ -24,7 +24,8 @@ body:has(.orbit){overflow:hidden}
 .field{position:absolute;inset:var(--head) 0 76px;perspective:1000px}
 .orbit .map{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotateX(45deg);transform-style:preserve-3d;container-type:normal;background:#164263;border-radius:18px;box-shadow:0 0 0 3px #8dfaff,0 9px 0 5px #25527d,0 10px 42px #38daff}
 .orbit .map img{height:100%;filter:brightness(.88) saturate(1.3)}
-.targetPin{position:absolute;transform:translate(-50%,-50%);width:var(--pin);height:var(--pin);padding:0;border:2px solid #bffffb;border-radius:50%;background:radial-gradient(at top,#1488a566,#04163899);text-shadow:0 1px 2px #001326,0 0 4px #001326;-webkit-text-stroke:.35px #061832;box-shadow:0 2px 4px #001c3580,0 0 6px #0ef8;color:white;font:bold calc(var(--pin)*.44)/1 sans-serif;touch-action:manipulation}
+.targetPin{position:absolute;transform:translate(-50%,-50%);width:var(--pin);height:var(--pin);padding:0;border:2px solid #bffffb;border-radius:50%;background:radial-gradient(at top,#1488a566,#04163899);text-shadow:0 1px 2px #001326,0 0 4px #001326;-webkit-text-stroke:.35px #061832;box-shadow:0 2px 4px #001c3580,0 0 6px #0ef8;color:white;font:bold calc(var(--pin)*.48)/1 sans-serif;touch-action:manipulation}
+.targetPin::after{content:"";position:absolute;inset:-3px;border-radius:50%}
 .targetPin:is(:hover,:active,:focus-visible){background:#ffb226;color:#191c3a;text-shadow:none;border-color:white;box-shadow:0 0 22px gold;z-index:1}
 .field canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .turret{position:absolute;bottom:-67px;left:50%;transform:translateX(-50%);width:62px;height:62px;border:6px double #78ebff;border-radius:50%;background:radial-gradient(white,#12cffa 22%,#142844 28%,#4381a7 60%,#001);box-shadow:0 0 22px cyan}
@@ -34,3 +35,5 @@ body:has(.orbit){overflow:hidden}
 .spaceEnd button{color:#102b50}
 .spaceEnd :is(h2,p){color:white}
 @media(max-height:520px){.orbit{--head:66px}.hud{font-size:13px;padding:4px}.hint{padding:6px}}
+.hud .placeName{min-width:0;overflow-wrap:anywhere;font-size:clamp(21px,min(5vw,5vh),46px);line-height:1.08;padding:8px 5px;text-shadow:0 0 12px #42caff}
+@media(max-height:520px){.hud .placeName{font-size:20px;padding:4px}}

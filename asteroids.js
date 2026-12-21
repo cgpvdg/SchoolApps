@@ -25,7 +25,7 @@ async function startAsteroids(){
  }
  if(!root.isConnected)return
  const pending=shuffle(topo.items), active=[], effects=[]
- let score=0, combo=1, lives=3, hits=0, delay=0, ended=false
+ let score=0, combo=1, lives=3, mistakes=0, hits=0, delay=0, ended=false
  const rank=()=>1+Math.min(5,Math.floor(score/600))
  const pins=topo.items.map(item=>{
   const anchor=document.createElement('i'), button=document.createElement('button')
@@ -52,11 +52,11 @@ async function startAsteroids(){
   const scale=Math.min(devicePixelRatio,2)
   canvas.width=w*scale;canvas.height=h*scale
   ctx.setTransform(scale,0,0,scale,0,0)
-  const size=Math.max(26,Math.min(42,w*.052,h*.078))
+  const size=Math.max(24,Math.min(38,w*.047,h*.07))
   field.style.setProperty('--pin',size+'px')
   const placed=[]
   for(const pin of pins){
-   const a=pin.anchorPoint=center(pin.anchor)
+   const a=center(pin.anchor)
    // Zoek bij dicht bij elkaar liggende punten de dichtstbijzijnde vrije plek.
    let x,y
    for(let i=0;i<1800;i++){
@@ -79,7 +79,8 @@ async function startAsteroids(){
   find('.hud span').textContent='Combo '+combo+'×'
   find('.hud b').textContent='♥'.repeat(lives)+'♡'.repeat(3-lives)
   find('.rank').textContent='Level '+rank()
-  find('.hint').textContent=active.length?'Tik op de code van '+active[0].item.name:'Volgende doel…'
+  find('.hint').classList.toggle('placeName',active.length>0)
+  find('.hint').textContent=active.length?active[0].item.name:'Volgende doel…'
  }
  function position(rock){
   const p=rock.pin.point,t=rock.t
@@ -99,8 +100,15 @@ async function startAsteroids(){
   const index=active.findIndex(r=>r.item===item)
   if(index<0){
    combo=1
+   if(++mistakes===3){
+    mistakes=0
+    lives--
+    ended=lives===0
+    find('.hud b').animate([{opacity:.2},{opacity:1}],{duration:350})
+   }
    button.animate([{background:'#ff244f',translate:'-5px'},{translate:'5px',background:'#be1437'},{translate:'0'}],{duration:350})
   }else{
+   mistakes=0
    const rock=active.splice(index,1)[0]
    aim(position(rock))
    effects.push({rock,age:0,laser:true})
@@ -131,17 +139,16 @@ async function startAsteroids(){
   ctx.shadowBlur=0;ctx.rotate(time*.003)
   circle(-5,3,5,'#381e29');circle(5,-5,4,'#ff8953');circle(5,6,3,'#462028')
   ctx.restore()
-  ctx.font='bold 16px sans-serif'
-  const width=Math.min(w-8,ctx.measureText(rock.item.name).width+20)
+  ctx.font='bold 14px sans-serif'
+  const width=Math.min(w-8,ctx.measureText(rock.item.name).width+16)
   const left=Math.max(4,Math.min(w-width-4,x<w/2?x+21:x-width-21))
-  const top=Math.max(3,Math.min(h-33,y-16))
+  const top=Math.max(3,Math.min(h-29,y-13))
   ctx.fillStyle='#061d39ed';ctx.strokeStyle='#7bfaff';ctx.lineWidth=2
-  ctx.beginPath();ctx.roundRect(left,top,width,30,9);ctx.fill();ctx.stroke()
-  ctx.fillStyle='white';ctx.fillText(rock.item.name,left+10,top+21,width-20)
+  ctx.beginPath();ctx.roundRect(left,top,width,26,8);ctx.fill();ctx.stroke()
+  ctx.fillStyle='white';ctx.fillText(rock.item.name,left+8,top+18,width-16)
  }
  function draw(time,dt){
   ctx.clearRect(0,0,w,h)
-  for(const pin of pins)line(pin.anchorPoint,pin.point,'#083563',3)
   for(const r of active)meteor(r,time)
   for(const e of [...effects]){
    e.age+=dt
@@ -166,6 +173,7 @@ async function startAsteroids(){
  }
  async function finish(){
   observer.disconnect()
+  find('.hint').classList.remove('placeName')
   find('.hint').textContent=topo.title
   const panel=document.createElement('div')
   panel.className='spaceEnd'
