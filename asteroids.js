@@ -13,7 +13,7 @@ async function startAsteroids(){
  const topo=set, player=user, key=topo.id+'space'
  main.innerHTML=`<section class="orbit">
   <div class="sky"></div>
-  <div class="hud"><div>Score <strong></strong><meter min="0" max="5"></meter><span></span></div>
+  <div class="hud"><div>Score <strong></strong><meter min="0" max="10" aria-label="Combo tot volgend leven"></meter><span></span></div>
   <div class="hint"></div><div><b></b><div class="rank"></div></div></div>
   <div class="field">${chart(topo)}<canvas></canvas><div class="turret"><i></i></div></div>
   <button class="exitSpace">← Niveaus</button>
@@ -29,7 +29,7 @@ async function startAsteroids(){
  }
  if(!root.isConnected)return
  const pending=shuffle(topo.items), active=[], effects=[]
- let score=0, combo=1, lives=3, mistakes=0, hits=0, delay=0, ended=false
+ let score=0, combo=0, lives=3, mistakes=0, hits=0, delay=0, ended=false
  const rank=()=>1+Math.min(5,Math.floor(score/600))
  const pins=topo.items.map(item=>{
   const anchor=document.createElement('i'), button=document.createElement('button')
@@ -79,7 +79,7 @@ async function startAsteroids(){
  observer.observe(field)
  function hud(){
   find('strong').textContent=score.toLocaleString('nl-NL')
-  find('meter').value=combo
+  find('meter').value=combo ? (combo-1)%10+1 : 0
   find('.hud span').textContent='Combo '+combo+'×'
   find('.hud b').textContent='♥'.repeat(lives)+'♡'.repeat(3-lives)
   find('.rank').textContent='Level '+rank()
@@ -103,7 +103,7 @@ async function startAsteroids(){
   if(ended||!active.length)return
   const index=active.findIndex(r=>r.item===item)
   if(index<0){
-   combo=1
+   combo=0
    if(++mistakes===3){
     mistakes=0
     lives--
@@ -116,7 +116,13 @@ async function startAsteroids(){
    const rock=active.splice(index,1)[0]
    aim(position(rock))
    effects.push({rock,age:0,laser:true})
-   hits++;score+=100*combo;combo=Math.min(5,combo+1)
+   hits++
+   combo++
+   score+=100*Math.min(5,combo)
+   if(combo%10===0&&lives<3){
+    lives++
+    find('.hud b').animate([{color:'#7fffd4',textShadow:'0 0 20px cyan'},{color:'#ff5266'}],{duration:800})
+   }
    delay=.62
   }
   hud()
@@ -226,7 +232,7 @@ async function startAsteroids(){
     rock.t+=dt/rock.seconds
     if(rock.t>=1){
      rock.t=1;active.splice(active.indexOf(rock),1)
-     effects.push({rock,age:0});lives--;combo=1;hud()
+     effects.push({rock,age:0});lives--;combo=0;hud()
      if(!lives)break
      if(!active.length){
       delay=.75

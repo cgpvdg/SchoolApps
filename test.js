@@ -161,7 +161,7 @@ const assert=require('node:assert')
  assert.equal(await p.innerText('.hud strong'),'100')
  await p.waitForFunction(()=>set.items.some(item=>item.name===document.querySelector('.hint').textContent))
  await p.locator('.targetPin').nth(first).click()
- assert.equal(await p.innerText('.hud span'),'Combo 1×')
+ assert.equal(await p.innerText('.hud span'),'Combo 0×')
  const wrong=p.locator('.targetPin').nth(first)
  await wrong.click()
  assert.equal(await p.innerText('.hud b'),'♥♥♥')
@@ -191,27 +191,32 @@ const assert=require('node:assert')
    set={...originalSet,id:'test-space',items:originalSet.items.slice(0,3)}
    cloud.record=async()=>{throw Error('offline')}
    await startAsteroids()
-   for(let i=0;i<25;i++){
+   for(let i=1;i<=30;i++){
     advance(9)
     const target=set.items.findIndex(item=>$('.hint').textContent===item.name)
-    document.querySelectorAll('.targetPin')[target].click()
+    const pins=document.querySelectorAll('.targetPin')
+    if(i===1)for(let j=0;j<6;j++)pins[(target+1)%pins.length].click()
+    pins[target].click()
+    if($('.hud span').textContent!=='Combo '+i+'×')throw Error('Combo '+i)
+    const hearts=i<10?'♥♡♡':i<20?'♥♥♡':'♥♥♥'
+    if($('.hud b').textContent!==hearts)throw Error('Levens bij combo '+i)
    }
    if($('.spaceEnd'))throw Error('Spel te vroeg gestopt')
    advance(680)
    await Promise.resolve()
    if(scores['test-spacespace']!==undefined)throw Error('Niet opgeslagen')
    cloud.record=async(uid,topo,mode,score)=>{
-    if(uid!==user.id||topo.id!==set.id||mode!=='space'||score!==11500)throw Error('Highscore')
+    if(uid!==user.id||topo.id!==set.id||mode!=='space'||score!==14000)throw Error('Highscore')
     return {score}
    }
    $('.spaceEnd p button').click()
    await Promise.resolve()
-   if(scores['test-spacespace']!==11500)throw Error('Highscore')
+   if(scores['test-spacespace']!==14000)throw Error('Highscore')
    $('.spaceEnd button').click()
    await $('.map img').decode()
    advance(680)
    await Promise.resolve()
-   if($('.spaceEnd h2').textContent!=='Game Over'||scores['test-spacespace']!==11500)throw Error('Inslagen')
+   if($('.spaceEnd h2').textContent!=='Game Over'||scores['test-spacespace']!==14000)throw Error('Inslagen')
   }finally{
    cloud.record=record
    window.requestAnimationFrame=original
