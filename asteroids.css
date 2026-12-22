@@ -24,13 +24,19 @@ body:has(.orbit){overflow:hidden}
 .field{position:absolute;inset:var(--head) 0 76px;perspective:1000px}
 .orbit .map{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotateX(45deg);transform-style:preserve-3d;container-type:normal;background:#164263;border-radius:18px;box-shadow:0 0 0 3px #8dfaff,0 9px 0 5px #25527d,0 10px 42px #38daff}
 .orbit .map img{height:100%;filter:brightness(.88) saturate(1.3)}
-.targetPin{position:absolute;transform:translate(-50%,-50%);width:var(--pin);height:var(--pin);padding:0;border:2px solid #bffffb;border-radius:50%;background:radial-gradient(at top,#1488a566,#04163899);text-shadow:0 1px 2px #001326,0 0 4px #001326;-webkit-text-stroke:.35px #061832;box-shadow:0 2px 4px #001c3580,0 0 6px #0ef8;color:white;font:bold calc(var(--pin)*.48)/1 sans-serif;touch-action:manipulation}
+.targetPin{position:absolute;transform:translate(-50%,-50%);width:var(--pin);height:var(--pin);padding:0;border:2px solid #bffffb;border-radius:50%;background:radial-gradient(at top,#1488a566,#04163899);text-shadow:0 1px 3px #003650;box-shadow:0 2px 4px #001c3580,0 0 6px #0ef8;color:white;font:bold calc(var(--pin)*.48)/1 sans-serif;touch-action:manipulation}
 .targetPin::after{content:"";position:absolute;inset:-3px;border-radius:50%}
 .targetPin:is(:hover,:active,:focus-visible){background:#ffb226;color:#191c3a;text-shadow:none;border-color:white;box-shadow:0 0 22px gold;z-index:1}
 .field canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .turret{position:absolute;bottom:-67px;left:50%;transform:translateX(-50%);width:62px;height:62px;border:6px double #78ebff;border-radius:50%;background:radial-gradient(white,#12cffa 22%,#142844 28%,#4381a7 60%,#001);box-shadow:0 0 22px cyan}
 .turret i{position:absolute;bottom:50%;left:13px;width:24px;height:58px;background:linear-gradient(90deg,#153b61,#dffaff,#3986be,#061733);border-radius:6px;border-block:7px solid #56faff;transform-origin:bottom;transition:transform 80ms}
-.exitSpace{position:absolute;color:#062544;background:#e6fbff;border-color:#76edff;box-shadow:0 3px 0 #297795;z-index:4;bottom:12px;left:10px;padding:8px;font-size:14px}
+.exitSpace,.spaceHint{position:absolute;color:#062544;background:#e6fbff;border-color:#76edff;box-shadow:0 3px 0 #297795;z-index:4;bottom:12px;padding:8px;font-size:14px}
+.exitSpace{left:10px}
+.spaceHint{right:10px;min-width:76px}
+.orbit .targetPin.hinted{border:3px solid #ff8100;box-shadow:0 0 0 1px #963900,0 0 14px #ff9200;z-index:3}
+.spaceRecord{color:#ffdc75;font-size:clamp(20px,4vw,27px);font-weight:bold;line-height:1.2;margin-bottom:12px;animation:recordPop .5s ease-out}
+.spaceRecord small{font-size:16px;color:white}
+@keyframes recordPop{from{transform:scale(.75);opacity:0}70%{transform:scale(1.05)}}
 .spaceEnd{position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);width:min(90%,420px);text-align:center;padding:24px}
 .spaceEnd button{color:#102b50}
 .spaceEnd :is(h2,p){color:white}

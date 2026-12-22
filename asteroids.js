@@ -17,6 +17,7 @@ async function startAsteroids(){
   <div class="hint"></div><div><b></b><div class="rank"></div></div></div>
   <div class="field">${chart(topo)}<canvas></canvas><div class="turret"><i></i></div></div>
   <button class="exitSpace">← Niveaus</button>
+  <button class="spaceHint" disabled>Hint</button>
  </section>`
  const root=$('.orbit'), field=root.querySelector('.field'), map=field.querySelector('.map')
  const canvas=field.querySelector('canvas'), ctx=canvas.getContext('2d'), gun=field.querySelector('.turret')
@@ -77,7 +78,17 @@ async function startAsteroids(){
  layout()
  const observer=new ResizeObserver(layout)
  observer.observe(field)
+ const hintButton=find('.spaceHint')
+ hintButton.onclick=()=>{
+  if(ended||!active.length)return
+  active[0].hinted=true
+  hud()
+ }
  function hud(){
+  const target=active[0]
+  hintButton.disabled=!lives||!target||target.hinted
+  const highlighted=lives&&target?.hinted ? target.pin : null
+  for(const pin of pins)pin.button.classList.toggle('hinted',pin===highlighted)
   find('strong').textContent=score.toLocaleString('nl-NL')
   find('meter').value=combo ? (combo-1)%10+1 : 0
   find('.hud span').textContent='Combo '+combo+'×'
@@ -117,11 +128,13 @@ async function startAsteroids(){
    aim(position(rock))
    effects.push({rock,age:0,laser:true})
    hits++
-   combo++
-   score+=100*Math.min(5,combo)
-   if(combo%10===0&&lives<3){
-    lives++
-    find('.hud b').animate([{color:'#7fffd4',textShadow:'0 0 20px cyan'},{color:'#ff5266'}],{duration:800})
+   if(!rock.hinted){
+    combo++
+    score+=100*Math.min(5,combo)
+    if(combo%10===0&&lives<3){
+     lives++
+     find('.hud b').animate([{color:'#7fffd4',textShadow:'0 0 20px cyan'},{color:'#ff5266'}],{duration:800})
+    }
    }
    delay=.62
   }
@@ -149,13 +162,13 @@ async function startAsteroids(){
   ctx.shadowBlur=0;ctx.rotate(time*.003)
   circle(-5,3,5,'#381e29');circle(5,-5,4,'#ff8953');circle(5,6,3,'#462028')
   ctx.restore()
-  ctx.font='bold 14px sans-serif'
+  ctx.font='bold 13px sans-serif'
   const width=Math.min(w-8,ctx.measureText(rock.item.name).width+16)
   const left=Math.max(4,Math.min(w-width-4,x<w/2?x+21:x-width-21))
-  const top=Math.max(3,Math.min(h-29,y-13))
+  const top=Math.max(3,Math.min(h-27,y-12))
   ctx.fillStyle='#061d39ed';ctx.strokeStyle='#7bfaff';ctx.lineWidth=2
-  ctx.beginPath();ctx.roundRect(left,top,width,26,8);ctx.fill();ctx.stroke()
-  ctx.fillStyle='white';ctx.fillText(rock.item.name,left+8,top+18,width-16)
+  ctx.beginPath();ctx.roundRect(left,top,width,24,8);ctx.fill();ctx.stroke()
+  ctx.fillStyle='white';ctx.fillText(rock.item.name,left+8,top+17,width-16)
  }
  function draw(time,dt){
   ctx.clearRect(0,0,w,h)
@@ -195,6 +208,10 @@ async function startAsteroids(){
   const status=panel.querySelector('p')
   if(admin()){status.textContent='Beheerdersronde';return}
   const high=Math.max(scores[key]??0,score)
+  if(score>(scores[key]??0)){
+   panel.querySelector('h2').insertAdjacentHTML('afterend',
+    '<div class="spaceRecord">🏆 Nieuwe highscore!<br><small>Jij vliegt naar de top! 🚀</small></div>')
+  }
   if(high===scores[key]){
    status.textContent='Highscore \u00b7 '+high
    return
@@ -204,6 +221,7 @@ async function startAsteroids(){
    const result=await cloud.record(player.id,topo,'space',high)
    if(player!==user)return
    scores[key]=Math.max(scores[key]??0,result.score)
+   if(scores[key]>score)panel.querySelector('.spaceRecord')?.remove()
    status.textContent='Highscore · '+scores[key]
   }catch(error){
    console.warn('Asteroïden highscore',error.code||error.message)
