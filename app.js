@@ -60,7 +60,7 @@ async function childrenView(){
  try{
   const children=await cloud.children()
   if(!admin())return
-  main.innerHTML='<h1>Kinderen</h1><p>Kies een kind om scores en Fat Cards te bekijken.</p><div class="row"></div>'
+  main.innerHTML='<h1>Kinderen</h1><p>Kies een kind om de Fat Cards te bekijken.</p><div class="row"></div>'
   for(const child of children){
    const b=document.createElement('button')
    b.textContent=child.name+' →'
@@ -74,8 +74,7 @@ async function inspectChild(child,tab=0){
  try{
   const rows=await cloud.results(child.id)
   if(!admin())return
-  main.innerHTML=btn('← Kinderen','childrenView()')+'<section class="panel"><h1>'+esc(child.name)+'</h1><h2>Beste scores</h2>'+
-   (rows.map(r=>'<p>'+esc(r.id.endsWith('space')?sets.find(s=>s.id===r.id.slice(0,-5))?.title??'Topo':r.title)+' · '+(r.id.endsWith('space')?'Asteroïden Verdediging':levels[r.level])+' · <b>'+r.score+(r.id.endsWith('space')?' punten':'%')+'</b></p>').join('')||'<p>Nog geen volledige rondes gespeeld.</p>')+
+  main.innerHTML=btn('← Kinderen','childrenView()')+'<section class="panel"><h1>'+esc(child.name)+'</h1>'+
    '<h2>Fat Cards · '+rows.filter(r=>r.card).length+'</h2><div class="decks"></div></section>'
   renderCards(Object.fromEntries(rows.map(r=>[r.id,r.card])),rows,tab,async(s,l,selected)=>{
    if(!admin()||!confirm('Fat Card voor '+s.title+' · '+levels[l]+' verwijderen? De score blijft bewaard.'))return
